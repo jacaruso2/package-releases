@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Limit AI spend per client in n8n - monthly caps, model downgrades, Slack alerts</title><meta name="description" content="Monthly AI budgets per client for your n8n workflows, with automatic model downgrades and Slack alerts.">
+<link rel="canonical" href="https://jacaruso2.github.io/package-releases/packs/ai-spend-guard/"><meta property="og:title" content="Limit AI spend per client in n8n - monthly caps, model downgrades, Slack alerts">
+<meta property="og:description" content="Monthly AI budgets per client for your n8n workflows, with automatic model downgrades and Slack alerts."><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Product", "name": "AI Spend Guard for n8n", "description": "Monthly AI budgets per client for your n8n workflows, with automatic model downgrades and Slack alerts.", "image": "https://jacaruso2.github.io/package-releases/assets/ai-spend-guard/cover.png", "offers": {"@type": "Offer", "price": "9.00", "priceCurrency": "USD", "availability": "https://schema.org/InStock", "url": "https://jacaruso2.github.io/package-releases/packs/ai-spend-guard/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Does it work with OpenAI, Anthropic, Gemini or local models?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The guard doesn't call any AI provider itself. You pass the model ID and token counts, and it prices them from the table you set, so any provider works."}}, {"@type": "Question", "name": "Does it need a database or Google Sheets?", "acceptedAnswer": {"@type": "Answer", "text": "No. Totals are stored in an n8n Data Table, which is built into n8n 2.x."}}, {"@type": "Question", "name": "What happens when a client hits the cap?", "acceptedAnswer": {"@type": "Answer", "text": "The check returns allowed false with action \"block\", and your workflow decides what to do instead, such as replying with a fallback message or queuing the job. Slack gets one \"cap reached\" alert for that client that month."}}, {"@type": "Question", "name": "Can I raise a client's cap mid-month?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Edit the cap in the settings node; the next call uses the new value."}}, {"@type": "Question", "name": "Is there a free version?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The Lite version, with one cap for all clients and no alerts or downgrades, is a free download on this pack's page."}}]}</script><meta property="og:image" content="https://jacaruso2.github.io/package-releases/assets/ai-spend-guard/cover.png">
+<style>:root { --ink:#17181c; --muted:#5d5a55; --line:#e6e1d8; --bg:#fbf9f5; --accent:#d9642a; --accent-ink:#fff; }
+* { box-sizing: border-box; }
+body { margin:0; font: 17px/1.6 "Inter","Helvetica Neue",Arial,sans-serif; color:var(--ink); background:var(--bg); }
+a { color: var(--accent); }
+.wrap { max-width: 860px; margin: 0 auto; padding: 32px 22px 80px; }
+header.site { display:flex; justify-content:space-between; align-items:center; font-size:15px; color:var(--muted); margin-bottom:36px; }
+header.site a { color: inherit; text-decoration: none; font-weight: 600; }
+h1 { font-size: clamp(32px, 5vw, 48px); line-height:1.08; letter-spacing:-0.02em; margin: 0 0 14px; }
+.tagline { font-size: 21px; color: var(--muted); margin: 0 0 26px; }
+.cover { width:100%; border-radius: 14px; border:1px solid var(--line); display:block; margin: 8px 0 26px; }
+.buy { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin: 0 0 10px; }
+.btn { display:inline-block; padding: 13px 22px; border-radius: 10px; font-weight: 700; text-decoration:none; border:2px solid var(--accent); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); }
+.btn.secondary { color: var(--accent); background: transparent; }
+.price { font-weight: 800; font-size: 22px; margin-right: 6px; }
+.fine { font-size: 14px; color: var(--muted); margin: 4px 0 30px; }
+section { border-top: 1px solid var(--line); padding-top: 22px; margin-top: 30px; }
+h2 { font-size: 24px; margin: 0 0 12px; letter-spacing: -0.01em; }
+ul.hl { padding-left: 20px; }
+ul.hl li { margin: 6px 0; }
+.free { background:#fff; border:1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+details { border-bottom: 1px solid var(--line); padding: 12px 0; }
+summary { font-weight: 650; cursor: pointer; }
+.cards { display:grid; grid-template-columns: repeat(auto-fill, minmax(240px,1fr)); gap: 18px; }
+.card { background:#fff; border:1px solid var(--line); border-radius: 12px; overflow:hidden; text-decoration:none; color:inherit; }
+.card img { width:100%; display:block; }
+.card div { padding: 12px 14px 16px; }
+.card strong { display:block; margin-bottom: 4px; }
+footer { margin-top: 60px; font-size: 14px; color: var(--muted); }
+</style></head>
+<body><div class="wrap"><header class="site"><a href="https://jacaruso2.github.io/package-releases/">Ingentica Workflows</a><span>Workflows and templates for specific jobs</span></header>
+<h1>AI Spend Guard for n8n</h1>
+<p class="tagline">Monthly AI budgets per client for your n8n workflows, with automatic model downgrades and Slack alerts.</p>
+<div class="buy"><span class="price">$9</span><span class="fine">Available soon.</span></div>
+<p class="fine">One-time purchase. Instant download. Refunds within 14 days. Passed 20 automated test cases in a real n8n instance.</p>
+<img class="cover" src="https://jacaruso2.github.io/package-releases/assets/ai-spend-guard/cover.png" alt="AI Spend Guard for n8n cover">
+<section><h2>What it does</h2><ul class="hl"><li>Per-client monthly caps in USD, with a default for everyone else</li><li>Swaps to a cheaper model at 80% of the cap, blocks calls at 100%</li><li>One Slack warning per threshold per month, plus a daily spend digest</li><li>Unknown models priced high, so spend is never under-counted</li><li>No extra accounts needed - totals live in an n8n Data Table</li></ul></section>
+<section><p>Stop one runaway client or prompt loop from blowing your AI bill.</p>
+<p><strong>AI Spend Guard</strong> is a set of n8n workflows that gives each client a monthly AI budget. Your workflows call it before each AI request and after it:</p>
+<ul>
+<li><strong>Before the call</strong>, it checks month-to-date spend and answers <em>allow</em>, <em>use a cheaper model</em>, or <em>block</em>.</li>
+<li><strong>After the call</strong>, it records the real token cost and sends one Slack warning when a client passes 80% of their budget, and another when they hit 100%.</li>
+</ul>
+<h3>What's included</h3>
+<ul>
+<li><strong>AI Spend Guard</strong>: the sub-workflow you call from any AI workflow</li>
+<li><strong>Daily digest</strong>: each client's spend versus budget, posted to Slack every morning</li>
+<li><strong>Error alert</strong>: a Slack message if any guard workflow fails</li>
+<li><strong>Setup workflow</strong>: creates the data table in one click</li>
+<li><strong>Example caller</strong>: copy-paste pattern for the check, the AI step and the record call</li>
+<li><strong>Setup guide</strong>, and a test report covering 20 automated cases run in a real n8n instance</li>
+</ul>
+<h3>How it works</h3>
+<ul>
+<li>Caps are set per client in USD, with a default for unlisted clients</li>
+<li>At the soft cap (80% by default), expensive models are automatically swapped for the cheaper ones you choose</li>
+<li>Models you haven't priced are charged at a deliberately high rate, so spend is never under-counted</li>
+<li>Totals live in an n8n Data Table, so there are no extra accounts or databases to set up</li>
+</ul>
+<p>The token prices in the settings are examples. Set your own from your provider's pricing page.</p>
+<p>One-time purchase. Refunds within 14 days if it doesn't work for you; email lucas@synthmaker.ai.</p></section>
+<section><h2>Requirements</h2><ul class="hl"><li>n8n 2.x with Data Tables (tested on n8n 2.50.8)</li><li>A Slack incoming webhook (optional, for alerts)</li></ul></section>
+<section><h2>Free version</h2><div class="free"><strong>AI Spend Cap (Lite)</strong> is a free, smaller version you can import today. <a href="https://jacaruso2.github.io/package-releases/downloads/ai-spend-guard/ai-spend-cap-lite.json" download>Download the JSON</a>.</div></section>
+<section><h2>Questions</h2><details><summary>Does it work with OpenAI, Anthropic, Gemini or local models?</summary><p>Yes. The guard doesn&#x27;t call any AI provider itself. You pass the model ID and token counts, and it prices them from the table you set, so any provider works.</p></details><details><summary>Does it need a database or Google Sheets?</summary><p>No. Totals are stored in an n8n Data Table, which is built into n8n 2.x.</p></details><details><summary>What happens when a client hits the cap?</summary><p>The check returns allowed false with action &quot;block&quot;, and your workflow decides what to do instead, such as replying with a fallback message or queuing the job. Slack gets one &quot;cap reached&quot; alert for that client that month.</p></details><details><summary>Can I raise a client&#x27;s cap mid-month?</summary><p>Yes. Edit the cap in the settings node; the next call uses the new value.</p></details><details><summary>Is there a free version?</summary><p>Yes. The Lite version, with one cap for all clients and no alerts or downgrades, is a free download on this pack&#x27;s page.</p></details></section>
+<footer>Ingentica Workflows · lucas@synthmaker.ai</footer></div></body></html>

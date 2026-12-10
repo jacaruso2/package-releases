@@ -1,0 +1,285 @@
+{
+  "name": "AI Spend Cap (Lite)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## AI Spend Cap (Lite)\nOne monthly cap for all clients. Call with `action: check` before an AI call and `action: record` after.\nNeeds a data table `ai_spend_totals` (client_id, month, spend_usd, calls, cap_usd).\n\nThe full **AI Spend Guard** adds per-client caps, automatic model downgrades near the cap, Slack alerts, a daily digest and an error alert.",
+        "height": 280,
+        "width": 480
+      },
+      "id": "3b957410-3f17-5c7a-8bb3-1799705f5402",
+      "name": "Read me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        -320
+      ]
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "id": "2d8c7bdd-cd4c-50e9-8506-3793bcad61cf",
+      "name": "When called by another workflow",
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -500,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ===================== EDIT THESE SETTINGS =====================\nconst MONTHLY_CAP_USD = 50; // one cap for every client\n// Price per 1 million tokens in USD. EXAMPLE VALUES - replace with your provider's prices.\nconst PRICES_PER_MILLION = { 'example-large-model': { input: 3.0, output: 15.0 } };\nconst UNKNOWN_MODEL_PRICE = { input: 15.0, output: 75.0 };\n// ================== END OF SETTINGS ==================\nconst r = $input.first().json;\nconst action = String(r.action || '').toLowerCase();\nconst clientId = String(r.client_id ?? '').trim();\nconst p = PRICES_PER_MILLION[r.model] || UNKNOWN_MODEL_PRICE;\nconst inTok = Number(action === 'record' ? r.input_tokens : r.est_input_tokens) || 0;\nconst outTok = Number(action === 'record' ? r.output_tokens : r.est_output_tokens) || 0;\nconst ts = r.ts ? new Date(r.ts) : new Date();\nreturn [{ json: { valid: Boolean(clientId) && ['check', 'record'].includes(action), action, client_id: clientId,\n  model: r.model, month: ts.toISOString().slice(0, 7), cost_usd: (inTok * p.input + outTok * p.output) / 1e6,\n  cap_usd: MONTHLY_CAP_USD } }];\n"
+      },
+      "id": "0ada53d7-c726-52f1-8fc2-99fac85831b5",
+      "name": "Settings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -280,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "fa53f050-0f28-5ba9-938f-673b11257b84",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "056d9bd3-2c9d-5aa0-95e6-9deb6d27a0bf",
+      "name": "Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -60,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ai_spend_totals"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "client_id",
+              "condition": "eq",
+              "keyValue": "={{ $json.client_id }}"
+            },
+            {
+              "keyName": "month",
+              "condition": "eq",
+              "keyValue": "={{ $json.month }}"
+            }
+          ]
+        },
+        "limit": 1
+      },
+      "id": "7d554706-3f45-51e9-ab14-5e3b71114c5b",
+      "name": "Get month total",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        160,
+        60
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "const c = $('Settings').first().json;\nconst spent = Number(($input.first().json || {}).spend_usd) || 0;\nconst calls = Number(($input.first().json || {}).calls) || 0;\nif (c.action === 'check') {\n  const ok = spent + c.cost_usd <= c.cap_usd;\n  return [{ json: { allowed: ok, action: ok ? 'allow' : 'block', client_id: c.client_id, month: c.month,\n    spent_usd: spent, cap_usd: c.cap_usd } }];\n}\nreturn [{ json: { allowed: spent + c.cost_usd < c.cap_usd, action: 'recorded', client_id: c.client_id, month: c.month,\n  spend_usd: Math.round((spent + c.cost_usd) * 1e6) / 1e6, calls: calls + 1, cap_usd: c.cap_usd } }];\n"
+      },
+      "id": "7510fe5f-462f-53c4-bf44-05be327dda85",
+      "name": "Decide",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        380,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d8537ce1-8eb9-5487-b0f2-07238d6f9bd0",
+              "leftValue": "={{ $json.action }}",
+              "rightValue": "recorded",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2feea862-925d-5321-bd3d-cc8577aa6ef2",
+      "name": "Is record?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        600,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "ai_spend_totals"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "client_id",
+              "condition": "eq",
+              "keyValue": "={{ $json.client_id }}"
+            },
+            {
+              "keyName": "month",
+              "condition": "eq",
+              "keyValue": "={{ $json.month }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "client_id": "={{ $json.client_id }}",
+            "month": "={{ $json.month }}",
+            "spend_usd": "={{ $json.spend_usd }}",
+            "calls": "={{ $json.calls }}",
+            "cap_usd": "={{ $json.cap_usd }}"
+          },
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "7b9f7697-3cc0-5f43-90e6-5b92ef68bf52",
+      "name": "Save month total",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        820,
+        -20
+      ]
+    }
+  ],
+  "connections": {
+    "When called by another workflow": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid?": {
+      "main": [
+        [
+          {
+            "node": "Get month total",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get month total": {
+      "main": [
+        [
+          {
+            "node": "Decide",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decide": {
+      "main": [
+        [
+          {
+            "node": "Is record?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is record?": {
+      "main": [
+        [
+          {
+            "node": "Save month total",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "pack": "ai-spend-guard",
+    "packVersion": "1.0.0"
+  },
+  "tags": []
+}
