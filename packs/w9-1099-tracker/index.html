@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>W-9 collection and 1099 threshold tracking in n8n - $2,000 rule for 2026, year-end 1099-NEC list</title><meta name="description" content="Collect W-9s from contractors, log every payment, and know who crosses the new $2,000 1099 threshold ($2,100 for 2027) before January.">
+<link rel="canonical" href="https://jacaruso2.github.io/package-releases/packs/w9-1099-tracker/"><meta property="og:title" content="W-9 collection and 1099 threshold tracking in n8n - $2,000 rule for 2026, year-end 1099-NEC list">
+<meta property="og:description" content="Collect W-9s from contractors, log every payment, and know who crosses the new $2,000 1099 threshold ($2,100 for 2027) before January."><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Product", "name": "W-9 Collector & 1099 Threshold Tracker", "description": "Collect W-9s from contractors, log every payment, and know who crosses the new $2,000 1099 threshold ($2,100 for 2027) before January.", "image": "https://jacaruso2.github.io/package-releases/assets/w9-1099-tracker/cover.png", "offers": {"@type": "Offer", "price": "9.00", "priceCurrency": "USD", "availability": "https://schema.org/InStock", "url": "https://jacaruso2.github.io/package-releases/packs/w9-1099-tracker/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Does it file my 1099s?", "acceptedAnswer": {"@type": "Answer", "text": "No. It tells you who needs a 1099-NEC or 1099-MISC, how much goes in each box and when it's due, and emails you a CSV. You file through IRIS, the IRS's free portal, or through your filing service or accountant."}}, {"@type": "Question", "name": "Is the $2,000 threshold built in?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. It uses $2,000 for payments made in 2026 and $2,100 for 2027, the amount the IRS published in Rev. Proc. 2026-35. Royalties ($10) and gross proceeds paid to a lawyer ($600) have their own amounts. The IRS hasn't confirmed those two for 2027, so 2027 results that use them say \"verify\". Payments are grouped by the year you paid them. Every number is a setting, with its IRS source in the guide."}}, {"@type": "Question", "name": "Is it safe to collect taxpayer IDs this way?", "acceptedAnswer": {"@type": "Answer", "text": "The pack's tables never store full taxpayer IDs, only the type and the last 4 digits. The contractor's signed W-9, which does contain the full number, is emailed to the address you choose. The form doesn't keep successful runs in n8n's history, and the guide shows how to clear failed ones. Keep that mailbox secure."}}, {"@type": "Question", "name": "How do payments get into it?", "acceptedAnswer": {"@type": "Answer", "text": "Call it from your bill-pay or bookkeeping workflow in n8n, or send it a webhook from any tool that can make an HTTP request. Each call is one payment. If you start mid-year, record earlier payments first, or one total per contractor."}}, {"@type": "Question", "name": "What about contractors I pay by card or through a payment network?", "acceptedAnswer": {"@type": "Answer", "text": "Card payments and third-party payment network transactions are logged but don't count toward your 1099-NEC or 1099-MISC, because they fall under Form 1099-K. You choose the method for each payment. If you're not sure a payment qualifies, record it as \"other\" and it counts."}}, {"@type": "Question", "name": "Is there a free version?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. \"Do I Need to Send a 1099?\" is a free form that answers for one payee, using the 2026 and 2027 thresholds, and shows the due dates. It's a free download on this pack's page."}}]}</script><meta property="og:image" content="https://jacaruso2.github.io/package-releases/assets/w9-1099-tracker/cover.png">
+<style>:root { --ink:#17181c; --muted:#5d5a55; --line:#e6e1d8; --bg:#fbf9f5; --accent:#d9642a; --accent-ink:#fff; }
+* { box-sizing: border-box; }
+body { margin:0; font: 17px/1.6 "Inter","Helvetica Neue",Arial,sans-serif; color:var(--ink); background:var(--bg); }
+a { color: var(--accent); }
+.wrap { max-width: 860px; margin: 0 auto; padding: 32px 22px 80px; }
+header.site { display:flex; justify-content:space-between; align-items:center; font-size:15px; color:var(--muted); margin-bottom:36px; }
+header.site a { color: inherit; text-decoration: none; font-weight: 600; }
+h1 { font-size: clamp(32px, 5vw, 48px); line-height:1.08; letter-spacing:-0.02em; margin: 0 0 14px; }
+.tagline { font-size: 21px; color: var(--muted); margin: 0 0 26px; }
+.cover { width:100%; border-radius: 14px; border:1px solid var(--line); display:block; margin: 8px 0 26px; }
+.buy { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin: 0 0 10px; }
+.btn { display:inline-block; padding: 13px 22px; border-radius: 10px; font-weight: 700; text-decoration:none; border:2px solid var(--accent); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); }
+.btn.secondary { color: var(--accent); background: transparent; }
+.price { font-weight: 800; font-size: 22px; margin-right: 6px; }
+.fine { font-size: 14px; color: var(--muted); margin: 4px 0 30px; }
+section { border-top: 1px solid var(--line); padding-top: 22px; margin-top: 30px; }
+h2 { font-size: 24px; margin: 0 0 12px; letter-spacing: -0.01em; }
+ul.hl { padding-left: 20px; }
+ul.hl li { margin: 6px 0; }
+.free { background:#fff; border:1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+details { border-bottom: 1px solid var(--line); padding: 12px 0; }
+summary { font-weight: 650; cursor: pointer; }
+.cards { display:grid; grid-template-columns: repeat(auto-fill, minmax(240px,1fr)); gap: 18px; }
+.card { background:#fff; border:1px solid var(--line); border-radius: 12px; overflow:hidden; text-decoration:none; color:inherit; }
+.card img { width:100%; display:block; }
+.card div { padding: 12px 14px 16px; }
+.card strong { display:block; margin-bottom: 4px; }
+footer { margin-top: 60px; font-size: 14px; color: var(--muted); }
+</style></head>
+<body><div class="wrap"><header class="site"><a href="https://jacaruso2.github.io/package-releases/">Ingentica Workflows</a><span>Workflows and templates for specific jobs</span></header>
+<h1>W-9 Collector &amp; 1099 Threshold Tracker</h1>
+<p class="tagline">Collect W-9s from contractors, log every payment, and know who crosses the new $2,000 1099 threshold ($2,100 for 2027) before January.</p>
+<div class="buy"><span class="price">$9</span><a class="btn primary" href="https://buy.polar.sh/polar_cl_zUxl24mwrZIUkMoDnxEQQUQbhV2wY6JFE1kwa2VBDYv">Buy now</a><a class="btn secondary" href="https://jacaruso.gumroad.com/l/dxjnaw">Buy on Gumroad</a></div>
+<p class="fine">One-time purchase. Instant download. Refunds within 14 days. Passed 49 automated test cases in a real n8n instance.</p>
+<img class="cover" src="https://jacaruso2.github.io/package-releases/assets/w9-1099-tracker/cover.png" alt="W-9 Collector &amp; 1099 Threshold Tracker cover">
+<section><h2>What it does</h2><ul class="hl"><li>A W-9 form for contractors, with an emailed request and up to 3 weekly reminders</li><li>Year-to-date totals per contractor and 1099 box, built in for $2,000 (2026) and $2,100 (2027)</li><li>Slack alert before a contractor crosses the threshold, with a 24% backup-withholding warning if there&#x27;s no W-9</li><li>Leaves out card and third-party network payments (1099-K) and corporations, except legal and medical</li><li>Year-end 1099-NEC and 1099-MISC list as a CSV, with due dates and the 10-return e-file rule</li></ul></section>
+<section><p>The 1099 threshold jumped from $600 to $2,000 for payments made in 2026, and the IRS has set it at $2,100 for 2027. Fewer contractors need a 1099 now, but only if you can show who's under the line. And if a contractor crosses it with no W-9 on file, the IRS backup withholding rate is 24%.</p>
+<p><strong>W-9 Collector &amp; 1099 Threshold Tracker</strong> is a set of n8n workflows that collect W-9s, log every payment and tell you who needs a 1099 before January does.</p>
+<h3>What's included</h3>
+<ul>
+<li><strong>W-9 form</strong>: a link you send each contractor. They upload their signed IRS Form W-9 with a few details. You get the file by email, and they're marked as received. The pack's tables store only the last 4 digits of the taxpayer ID.</li>
+<li><strong>W-9 chase</strong>: emails the request, then up to 3 reminders a week apart. Anyone who still hasn't answered goes on a weekly list for you to follow up.</li>
+<li><strong>Payment log</strong>: record each payment from your bill-pay workflow or any tool (webhook). It keeps each contractor's total for the year, per 1099 box.</li>
+<li><strong>Threshold alerts</strong>: a Slack heads-up at 75% and an alert when a contractor crosses. If there's no W-9, it says so before you pay again.</li>
+<li><strong>Check before paying</strong>: ask "OK to pay?" and get a hold when the payment would cross the threshold without a W-9.</li>
+<li><strong>Year-end 1099 list</strong>: the 1099-NEC and 1099-MISC forms you need for the payment types it tracks, with amounts, TIN type and last 4 digits, missing W-9s and the due dates, emailed as a CSV.</li>
+<li><strong>Filing countdown</strong> before each due date, plus a Monday list of contractors at risk.</li>
+<li><strong>Example, error alert, setup workflow and guide</strong>, plus a test report covering 49 automated cases run in a real n8n instance.</li>
+</ul>
+<h3>What it knows</h3>
+<ul>
+<li>Thresholds by year: $2,000 for 2026 and $2,100 for 2027 (1099-NEC; MISC rents, other income and medical). For 2026, $10 for royalties and $600 for gross proceeds paid to a lawyer. Sources are IRS documents cited in the guide. Every number is a setting, and any amount the IRS hasn't confirmed yet is flagged "verify".</li>
+<li>Card payments and third-party payment network transactions are left out. They fall under Form 1099-K, not 1099-NEC or 1099-MISC.</li>
+<li>Corporations are left out, except for legal fees and medical payments.</li>
+<li>Due dates that land on a weekend or holiday move to the next business day. For 2026 forms, 1099-NEC is due <strong>Feb 1, 2027</strong>.</li>
+<li>Whether you must e-file: 10 or more information returns in total, counting W-2s.</li>
+</ul>
+<p>It's a tracker. It doesn't file 1099s or match TINs with the IRS, and the form collects the contractor's signed IRS Form W-9 rather than acting as an electronic W-9. File through IRIS (the IRS's free portal) or your filing service. <strong>Not tax or legal advice.</strong></p>
+<p>One-time purchase. Refunds within 14 days if it doesn't work for you; email lucas@synthmaker.ai.</p></section>
+<section><h2>Requirements</h2><ul class="hl"><li>n8n 2.x with Data Tables (tested on n8n 2.50.8)</li><li>A Gmail account connected in n8n (for W-9 requests and the files)</li><li>A Slack incoming webhook (for threshold alerts, the countdown and the weekly list)</li></ul></section>
+<section><h2>Free version</h2><div class="free"><strong>Do I Need to Send a 1099? (Lite)</strong> is a free, smaller version you can import today. <a href="https://jacaruso2.github.io/package-releases/downloads/w9-1099-tracker/1099-check-lite.json" download>Download the JSON</a>.</div></section>
+<section><h2>Questions</h2><details><summary>Does it file my 1099s?</summary><p>No. It tells you who needs a 1099-NEC or 1099-MISC, how much goes in each box and when it&#x27;s due, and emails you a CSV. You file through IRIS, the IRS&#x27;s free portal, or through your filing service or accountant.</p></details><details><summary>Is the $2,000 threshold built in?</summary><p>Yes. It uses $2,000 for payments made in 2026 and $2,100 for 2027, the amount the IRS published in Rev. Proc. 2026-35. Royalties ($10) and gross proceeds paid to a lawyer ($600) have their own amounts. The IRS hasn&#x27;t confirmed those two for 2027, so 2027 results that use them say &quot;verify&quot;. Payments are grouped by the year you paid them. Every number is a setting, with its IRS source in the guide.</p></details><details><summary>Is it safe to collect taxpayer IDs this way?</summary><p>The pack&#x27;s tables never store full taxpayer IDs, only the type and the last 4 digits. The contractor&#x27;s signed W-9, which does contain the full number, is emailed to the address you choose. The form doesn&#x27;t keep successful runs in n8n&#x27;s history, and the guide shows how to clear failed ones. Keep that mailbox secure.</p></details><details><summary>How do payments get into it?</summary><p>Call it from your bill-pay or bookkeeping workflow in n8n, or send it a webhook from any tool that can make an HTTP request. Each call is one payment. If you start mid-year, record earlier payments first, or one total per contractor.</p></details><details><summary>What about contractors I pay by card or through a payment network?</summary><p>Card payments and third-party payment network transactions are logged but don&#x27;t count toward your 1099-NEC or 1099-MISC, because they fall under Form 1099-K. You choose the method for each payment. If you&#x27;re not sure a payment qualifies, record it as &quot;other&quot; and it counts.</p></details><details><summary>Is there a free version?</summary><p>Yes. &quot;Do I Need to Send a 1099?&quot; is a free form that answers for one payee, using the 2026 and 2027 thresholds, and shows the due dates. It&#x27;s a free download on this pack&#x27;s page.</p></details></section>
+<footer>Ingentica Workflows · lucas@synthmaker.ai</footer></div></body></html>

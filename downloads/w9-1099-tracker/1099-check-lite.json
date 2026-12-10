@@ -1,0 +1,264 @@
+{
+  "name": "Do I need to send a 1099? (Lite)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Do I need to send a 1099? (Lite)\nA form: pick the year, what you paid for, how much and how, and who you paid. It answers whether you need a 1099-NEC or 1099-MISC, using the IRS thresholds ($2,000 for 2026, $2,100 for 2027), and shows the due dates.\n\nThe full **W-9 Collector & 1099 Threshold Tracker** logs every payment, collects W-9s with reminders, alerts you before a contractor crosses the threshold, and builds your year-end 1099 list.\n\nNot tax advice.",
+        "height": 320,
+        "width": 500
+      },
+      "id": "5dafe739-703f-5c27-8dde-ab4286a1b9e6",
+      "name": "Read me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -640,
+        -420
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Do I need to send a 1099?",
+        "formDescription": "For US businesses paying contractors. Uses the IRS thresholds for payments made in 2026 and 2027.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Year you paid",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "2026"
+                  },
+                  {
+                    "option": "2027"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "What was it for?",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Services by someone who isn't your employee"
+                  },
+                  {
+                    "option": "Legal services (lawyer's fees)"
+                  },
+                  {
+                    "option": "Rent"
+                  },
+                  {
+                    "option": "Royalties"
+                  },
+                  {
+                    "option": "Prizes, awards or other income"
+                  },
+                  {
+                    "option": "Medical or health care services"
+                  },
+                  {
+                    "option": "Gross proceeds paid to a lawyer (for example a settlement)"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Total you paid them that year ($)",
+              "fieldType": "number",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "How did you pay?",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Check, ACH, wire, cash or bank transfer"
+                  },
+                  {
+                    "option": "Credit or debit card"
+                  },
+                  {
+                    "option": "Through a third-party payment network (one that issues Forms 1099-K)"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Who did you pay? (see their W-9)",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Individual, sole proprietor or single-member LLC"
+                  },
+                  {
+                    "option": "Partnership, or LLC taxed as one"
+                  },
+                  {
+                    "option": "Corporation, or LLC taxed as a C or S corporation"
+                  },
+                  {
+                    "option": "Don't know yet (no W-9)"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f348cf91-6521-5edb-bfcc-8c9c8fdb3b23",
+      "name": "1099 question form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        -580,
+        60
+      ],
+      "webhookId": "714dbe1e-c037-5a81-b6c6-7ec2b153ba4f"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ===================== EDIT THESE SETTINGS =====================\n// Checked 2026-12-10: IRS Publication 1099 (2026); Rev. Proc. 2026-35 sec. 3.52 ($2,100 for 2027).\n// 2027 royalties and attorney gross proceeds aren't in Rev. Proc. 2026-35: verify them.\nconst UNCONFIRMED = { 2027: ['royalties', 'attorney_proceeds'] };\nconst THRESHOLDS = {\n  2026: { nec: 2000, rents: 2000, other_income: 2000, medical: 2000, royalties: 10, attorney_proceeds: 600 },\n  2027: { nec: 2100, rents: 2100, other_income: 2100, medical: 2100, royalties: 10, attorney_proceeds: 600 },\n};\n// ================== END OF SETTINGS ==================\nconst FOR = {\"Services by someone who isn't your employee\": \"nec\", \"Legal services (lawyer's fees)\": \"legal_fees\", \"Rent\": \"rents\", \"Royalties\": \"royalties\", \"Prizes, awards or other income\": \"other_income\", \"Medical or health care services\": \"medical\", \"Gross proceeds paid to a lawyer (for example a settlement)\": \"attorney_proceeds\"};\nconst HOW = {\"Check, ACH, wire, cash or bank transfer\": \"direct\", \"Credit or debit card\": \"card\", \"Through a third-party payment network (one that issues Forms 1099-K)\": \"network\"};\nconst WHO = {\"Individual, sole proprietor or single-member LLC\": \"person\", \"Partnership, or LLC taxed as one\": \"partnership\", \"Corporation, or LLC taxed as a C or S corporation\": \"corporation\", \"Don't know yet (no W-9)\": \"unknown\"};\n\nconst f = $input.first().json;\nconst s = { extra_holidays: [] };\nconst text = (v) => (v === undefined || v === null ? '' : String(v).trim());\nconst r2 = (n) => Math.round(Number(n) * 100) / 100;\nconst money = (n) => { const [i, d] = r2(n).toFixed(2).split('.'); return '$' + i.replace(/\\B(?=(\\d{3})+(?!\\d))/g, ',') + (d === '00' ? '' : '.' + d); };\n// Due dates move to the next day that isn't a Saturday, Sunday or legal holiday (IRS Pub 1099).\n// Holidays counted: New Year's Day, Martin Luther King Jr. Day, Washington's Birthday, plus EXTRA_HOLIDAYS.\nconst iso = (d) => d.toISOString().slice(0, 10);\nconst thirdMonday = (y, m) => { const wd = new Date(Date.UTC(y, m, 1)).getUTCDay(); return new Date(Date.UTC(y, m, ((8 - wd) % 7) + 1 + 14)); };\nconst holidays = (y) => new Set([`${y}-01-01`, iso(thirdMonday(y, 0)), iso(thirdMonday(y, 1)), ...s.extra_holidays]);\nconst due = (y, m, day) => { let d = new Date(Date.UTC(y, m, day)); const h = holidays(y); while ([0, 6].includes(d.getUTCDay()) || h.has(iso(d))) d = new Date(d.getTime() + 864e5); return iso(d); };\nconst WD = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];\nconst MO = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\nconst pretty = (ymd) => { const d = new Date(`${ymd}T00:00:00Z`); return `${WD[d.getUTCDay()]}, ${MO[d.getUTCMonth()]} ${d.getUTCDate()}, ${d.getUTCFullYear()}`; };\nconst deadlines = (ty) => ({\n  nec: due(ty + 1, 0, 31),          // 1099-NEC to recipients and the IRS: January 31\n  misc_recipients: due(ty + 1, 0, 31), // 1099-MISC to recipients: January 31\n  misc_box8_10: due(ty + 1, 1, 15),  // 1099-MISC to recipients when box 8 or 10 is used: February 15\n  misc_paper: due(ty + 1, 1, 28),    // 1099-MISC to the IRS on paper: February 28\n  misc_efile: due(ty + 1, 2, 31),    // 1099-MISC to the IRS electronically: March 31\n});\nconst year = Number(text(f['Year you paid']));\nconst cat = FOR[text(f['What was it for?'])];\nconst how = HOW[text(f['How did you pay?'])];\nconst who = WHO[text(f['Who did you pay? (see their W-9)'])];\nconst amountRaw = text(f['Total you paid them that year ($)']).replace(/[$,\\s]/g, '');\nconst amount = Number(amountRaw);\nconst problems = [];\nif (!THRESHOLDS[year]) problems.push('Pick 2026 or 2027.');\nif (!cat || !how || !who) problems.push('Answer every question.');\nif (!amountRaw || !Number.isFinite(amount) || amount < 0) problems.push('Enter the total you paid as a number, like 2500.');\nif (problems.length) return [{ json: { valid: false, title: 'Check your answers', message: problems.join('\\n') } }];\n\nconst g = cat === 'legal_fees' ? 'nec' : cat;\nconst form = g === 'nec' ? 'Form 1099-NEC' : 'Form 1099-MISC';\nconst BOX = { rents: 'box 1', royalties: 'box 2', other_income: 'box 3', medical: 'box 6', attorney_proceeds: 'box 10' };\nconst limit = THRESHOLDS[year][g];\nconst d = deadlines(year);\nconst pitch = 'Tracking more than one contractor? The full W-9 Collector & 1099 Threshold Tracker logs every payment, collects W-9s with reminders, warns you before someone crosses the threshold, and builds your year-end list.';\nconst note = 'This is a quick check, not tax advice. Thresholds: IRS Publication 1099 (2026); for 2027, Rev. Proc. 2026-35.';\nlet title; const lines = [];\nif (how !== 'direct') {\n  title = 'No 1099 from you for this';\n  lines.push(`Payments by ${how === 'card' ? 'credit or debit card' : 'a third-party payment network'} aren't reported on a 1099-NEC or 1099-MISC; they fall under the Form 1099-K rules instead.`);\n  lines.push('Add up only what you paid by check, ACH, wire or cash.');\n} else if (who === 'corporation' && !['legal_fees', 'attorney_proceeds', 'medical'].includes(cat)) {\n  title = 'No 1099 needed for a corporation';\n  lines.push('Payments to corporations (including LLCs taxed as C or S corporations) generally aren\\'t reported. The exceptions are legal services, gross proceeds paid to a lawyer, and medical or health care payments.');\n} else if (amount >= limit) {\n  title = `Yes: file ${form}${BOX[g] ? ` (${BOX[g]})` : ''} for ${year}`;\n  lines.push(`You paid ${money(amount)}, and the threshold for ${year} is ${money(limit)}.`);\n  if ((UNCONFIRMED[year] || []).includes(g)) lines.push(`No IRS source confirms the ${year} amount for this box yet, so verify it.`);\n  if (g === 'nec') lines.push(`Due to them and to the IRS by ${pretty(d.nec)}. There's no automatic extension.`);\n  else lines.push(`Due to them by ${pretty(g === 'attorney_proceeds' ? d.misc_box8_10 : d.misc_recipients)}; to the IRS by ${pretty(d.misc_paper)} on paper or ${pretty(d.misc_efile)} if you e-file.`);\n  if (who === 'unknown') lines.push('Get their Form W-9 first. You need their taxpayer ID to file, and if they don\\'t give it to you, the IRS backup withholding rate is 24%. If the W-9 shows a corporation, you may not need the form.');\n} else {\n  title = `Not yet: ${money(amount)} of ${money(limit)}`;\n  lines.push(`You don't need ${form} for ${year} unless your total payments to them reach ${money(limit)} by December 31.`);\n  if ((UNCONFIRMED[year] || []).includes(g)) lines.push(`No IRS source confirms the ${year} amount for this box yet, so verify it.`);\n  if (who === 'unknown') lines.push('Ask for their Form W-9 now anyway, so you have it if you pay them more.');\n}\nlines.push('', pitch, note);\nreturn [{ json: { valid: true, title, message: lines.join('\\n') } }];\n"
+      },
+      "id": "188ef006-9716-5dfe-a36b-f7c2863db7ed",
+      "name": "Answer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -360,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b3a7f039-3ab8-5b94-94c2-b038f3542cfc",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a1bd38b4-19b4-5779-8861-50b4d1935158",
+      "name": "Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -140,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "={{ $json.title }}",
+        "completionMessage": "={{ $json.message }}",
+        "options": {}
+      },
+      "id": "36815c67-d318-5a92-b4b1-78b79c601700",
+      "name": "Show answer",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [
+        80,
+        -20
+      ],
+      "webhookId": "f880167d-4c9e-5ba5-98c2-ad4d2ab35435"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "={{ $json.title }}",
+        "completionMessage": "={{ $json.message }}",
+        "options": {}
+      },
+      "id": "cda1c3fd-125c-59e1-89e3-6c6f8dfc2b8f",
+      "name": "Show problem",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [
+        80,
+        180
+      ],
+      "webhookId": "9d77d32e-e7db-5b77-84a5-af56b26ecac1"
+    }
+  ],
+  "connections": {
+    "1099 question form": {
+      "main": [
+        [
+          {
+            "node": "Answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Answer": {
+      "main": [
+        [
+          {
+            "node": "Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid?": {
+      "main": [
+        [
+          {
+            "node": "Show answer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Show problem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "pack": "w9-1099-tracker",
+    "packVersion": "1.0.0"
+  },
+  "tags": []
+}
