@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>n8n dead letter queue and auto-retry for failed executions - error workflow pack</title><meta name="description" content="Every failed n8n run lands in one dead-letter table. Temporary errors retry themselves, and Slack only hears about what needs a human.">
+<link rel="canonical" href="https://jacaruso2.github.io/package-releases/packs/n8n-error-dlq-pack/"><meta property="og:title" content="n8n dead letter queue and auto-retry for failed executions - error workflow pack">
+<meta property="og:description" content="Every failed n8n run lands in one dead-letter table. Temporary errors retry themselves, and Slack only hears about what needs a human."><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Product", "name": "n8n Failure Inbox & Auto-Retry", "description": "Every failed n8n run lands in one dead-letter table. Temporary errors retry themselves, and Slack only hears about what needs a human.", "image": "https://jacaruso2.github.io/package-releases/assets/n8n-error-dlq-pack/cover.png", "offers": {"@type": "Offer", "price": "9.00", "priceCurrency": "USD", "availability": "https://schema.org/InStock", "url": "https://jacaruso2.github.io/package-releases/packs/n8n-error-dlq-pack/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "How is this different from n8n's built-in retry on fail?", "acceptedAnswer": {"@type": "Answer", "text": "Retry On Fail repeats a node a few times within the same run, seconds apart. This pack retries the whole execution minutes or hours later, after outages and rate limits have passed. It keeps a record of every failure and tells you only about the ones that need you."}}, {"@type": "Question", "name": "Will it retry things that shouldn't be retried?", "acceptedAnswer": {"@type": "Answer", "text": "Only failures that look temporary (timeouts, rate limits, 5xx, network errors) are retried automatically. Manual test runs never are, and you can list workflows that must never re-run on their own, such as ones that send emails or take payments."}}, {"@type": "Question", "name": "Does it work on n8n Cloud and self-hosted?", "acceptedAnswer": {"@type": "Answer", "text": "Yes, on n8n 2.x with Data Tables. Auto-retry needs an n8n API key with the execution:retry scope."}}, {"@type": "Question", "name": "What happens to a single bad item in a batch?", "acceptedAnswer": {"@type": "Answer", "text": "Route the failing node's error output to the included parking sub-workflow. The rest of the batch carries on, and the bad item waits in the table until you fix it and replay it."}}, {"@type": "Question", "name": "Will Slack get spammed when an API goes down?", "acceptedAnswer": {"@type": "Answer", "text": "No. Repeats of the same failure are grouped, and Slack hears about one on the 1st, 5th, 25th and 100th occurrence in 24 hours, plus a daily digest."}}, {"@type": "Question", "name": "Is there a free version?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The Lite version is an error workflow that posts each failure to Slack and says whether it looks temporary or permanent. It's a free download on this pack's page."}}]}</script><meta property="og:image" content="https://jacaruso2.github.io/package-releases/assets/n8n-error-dlq-pack/cover.png">
+<style>:root { --ink:#17181c; --muted:#5d5a55; --line:#e6e1d8; --bg:#fbf9f5; --accent:#d9642a; --accent-ink:#fff; }
+* { box-sizing: border-box; }
+body { margin:0; font: 17px/1.6 "Inter","Helvetica Neue",Arial,sans-serif; color:var(--ink); background:var(--bg); }
+a { color: var(--accent); }
+.wrap { max-width: 860px; margin: 0 auto; padding: 32px 22px 80px; }
+header.site { display:flex; justify-content:space-between; align-items:center; font-size:15px; color:var(--muted); margin-bottom:36px; }
+header.site a { color: inherit; text-decoration: none; font-weight: 600; }
+h1 { font-size: clamp(32px, 5vw, 48px); line-height:1.08; letter-spacing:-0.02em; margin: 0 0 14px; }
+.tagline { font-size: 21px; color: var(--muted); margin: 0 0 26px; }
+.cover { width:100%; border-radius: 14px; border:1px solid var(--line); display:block; margin: 8px 0 26px; }
+.buy { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin: 0 0 10px; }
+.btn { display:inline-block; padding: 13px 22px; border-radius: 10px; font-weight: 700; text-decoration:none; border:2px solid var(--accent); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); }
+.btn.secondary { color: var(--accent); background: transparent; }
+.price { font-weight: 800; font-size: 22px; margin-right: 6px; }
+.fine { font-size: 14px; color: var(--muted); margin: 4px 0 30px; }
+section { border-top: 1px solid var(--line); padding-top: 22px; margin-top: 30px; }
+h2 { font-size: 24px; margin: 0 0 12px; letter-spacing: -0.01em; }
+ul.hl { padding-left: 20px; }
+ul.hl li { margin: 6px 0; }
+.free { background:#fff; border:1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+details { border-bottom: 1px solid var(--line); padding: 12px 0; }
+summary { font-weight: 650; cursor: pointer; }
+.cards { display:grid; grid-template-columns: repeat(auto-fill, minmax(240px,1fr)); gap: 18px; }
+.card { background:#fff; border:1px solid var(--line); border-radius: 12px; overflow:hidden; text-decoration:none; color:inherit; }
+.card img { width:100%; display:block; }
+.card div { padding: 12px 14px 16px; }
+.card strong { display:block; margin-bottom: 4px; }
+footer { margin-top: 60px; font-size: 14px; color: var(--muted); }
+</style></head>
+<body><div class="wrap"><header class="site"><a href="https://jacaruso2.github.io/package-releases/">Ingentica Workflows</a><span>Workflows and templates for specific jobs</span></header>
+<h1>n8n Failure Inbox &amp; Auto-Retry</h1>
+<p class="tagline">Every failed n8n run lands in one dead-letter table. Temporary errors retry themselves, and Slack only hears about what needs a human.</p>
+<div class="buy"><span class="price">$9</span><a class="btn primary" href="https://buy.polar.sh/polar_cl_tO4361VP6fy1LQs6tFhbfvBMSD43BEZYBylw60ZU2QM">Buy now</a><a class="btn secondary" href="https://jacaruso.gumroad.com/l/grdze">Buy on Gumroad</a></div>
+<p class="fine">One-time purchase. Instant download. Refunds within 14 days. Passed 25 automated test cases in a real n8n instance.</p>
+<img class="cover" src="https://jacaruso2.github.io/package-releases/assets/n8n-error-dlq-pack/cover.png" alt="n8n Failure Inbox &amp; Auto-Retry cover">
+<section><h2>What it does</h2><ul class="hl"><li>One error workflow catches every failure into a dead-letter table</li><li>Retries temporary errors automatically through the n8n API, with backoff</li><li>Groups repeats - Slack alerts on the 1st, 5th, 25th and 100th</li><li>Park single bad items without failing the whole run, replay later</li><li>Daily digest of what&#x27;s still waiting, by workflow</li></ul></section>
+<section><p>Most n8n workflows fail quietly: an API times out at 3 a.m., the run goes red, and nobody notices until a customer does.</p>
+<p><strong>Failure Inbox &amp; Auto-Retry</strong> turns every failure into a row in one dead-letter table. It retries the temporary ones for you, and tells Slack only about what needs a human.</p>
+<h3>What's included</h3>
+<ul>
+<li><strong>Failure catcher</strong>: one error workflow for all your workflows. It sorts each failure into temporary (timeouts, rate limits, 5xx, network), permanent, or trigger failure, and records it.</li>
+<li><strong>Auto-retrier</strong>: retries temporary failures through n8n's own API (<code>/executions/{id}/retry</code>), waiting longer between attempts. It sends an idempotency key so a retry is never started twice, and alerts Slack if it gives up.</li>
+<li><strong>Grouping</strong>: the same failure repeating is one problem, not fifty alerts. Slack hears on the 1st, 5th, 25th and 100th occurrence in 24 hours.</li>
+<li><strong>Item parking</strong>: one bad record no longer fails a whole batch. Park it, fix it, and replay it to a webhook when you're ready.</li>
+<li><strong>Daily digest</strong>: what's still waiting, grouped by workflow, plus how many failures fixed themselves.</li>
+<li><strong>Setup workflow, example and guide</strong>, plus a test report covering 25 automated cases run in a real n8n instance.</li>
+</ul>
+<h3>Built to be safe</h3>
+<ul>
+<li>Manual test runs and the workflows you exclude are never retried. Use the exclusion for anything that sends email or takes payments.</li>
+<li>Permanent errors wait for you instead of retrying forever.</li>
+<li>Your n8n API key is only sent to your own n8n, never to replay URLs.</li>
+</ul>
+<p>One-time purchase. Refunds within 14 days if it doesn't work for you; email lucas@synthmaker.ai.</p></section>
+<section><h2>Requirements</h2><ul class="hl"><li>n8n 2.x with Data Tables (tested on n8n 2.50.8)</li><li>An n8n API key with the execution:retry scope (for auto-retry)</li><li>A Slack incoming webhook (optional, for alerts)</li></ul></section>
+<section><h2>Free version</h2><div class="free"><strong>Failure Alert, Classified (Lite)</strong> is a free, smaller version you can import today. <a href="https://jacaruso2.github.io/package-releases/downloads/n8n-error-dlq-pack/failure-alert-classified-lite.json" download>Download the JSON</a>.</div></section>
+<section><h2>Questions</h2><details><summary>How is this different from n8n&#x27;s built-in retry on fail?</summary><p>Retry On Fail repeats a node a few times within the same run, seconds apart. This pack retries the whole execution minutes or hours later, after outages and rate limits have passed. It keeps a record of every failure and tells you only about the ones that need you.</p></details><details><summary>Will it retry things that shouldn&#x27;t be retried?</summary><p>Only failures that look temporary (timeouts, rate limits, 5xx, network errors) are retried automatically. Manual test runs never are, and you can list workflows that must never re-run on their own, such as ones that send emails or take payments.</p></details><details><summary>Does it work on n8n Cloud and self-hosted?</summary><p>Yes, on n8n 2.x with Data Tables. Auto-retry needs an n8n API key with the execution:retry scope.</p></details><details><summary>What happens to a single bad item in a batch?</summary><p>Route the failing node&#x27;s error output to the included parking sub-workflow. The rest of the batch carries on, and the bad item waits in the table until you fix it and replay it.</p></details><details><summary>Will Slack get spammed when an API goes down?</summary><p>No. Repeats of the same failure are grouped, and Slack hears about one on the 1st, 5th, 25th and 100th occurrence in 24 hours, plus a daily digest.</p></details><details><summary>Is there a free version?</summary><p>Yes. The Lite version is an error workflow that posts each failure to Slack and says whether it looks temporary or permanent. It&#x27;s a free download on this pack&#x27;s page.</p></details></section>
+<footer>Ingentica Workflows · lucas@synthmaker.ai</footer></div></body></html>

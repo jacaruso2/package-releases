@@ -1,0 +1,146 @@
+{
+  "name": "Failure Alert, Classified (Lite)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Failure alert, classified (Lite)\nSet as the **Error workflow** of your workflows. Posts each failure to Slack and says whether it looks temporary (retry it) or permanent (fix it).\n\nThe full **Failure Inbox & Auto-Retry** adds a dead-letter table, automatic retries with backoff through the n8n API, grouping of repeated failures, item-level parking with replay, and a daily digest.",
+        "height": 280,
+        "width": 460
+      },
+      "id": "76a8bb27-08e5-5927-bc6f-fffb0879a352",
+      "name": "Read me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -520,
+        -320
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "b15a4622-1d93-5771-9250-05a2391094fe",
+      "name": "When a workflow fails",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [
+        -460,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ===================== EDIT THESE SETTINGS =====================\nconst SLACK_WEBHOOK_URL = '';\n// ================== END OF SETTINGS ==================\nconst e = $input.first().json;\nconst ex = e.execution || null;\nconst wf = (e.workflow && e.workflow.name) || 'Unknown workflow';\nconst msg = String((ex && ex.error && ex.error.message) || (e.trigger && e.trigger.error && e.trigger.error.message) || 'Unknown error');\nconst temp = /timeout|timed out|ETIMEDOUT|ECONNRESET|rate limit|too many requests|\\b(429|500|502|503|504)\\b/i.test(msg);\nconst kind = !ex ? 'Trigger failed (workflow did not run)' : temp ? 'Looks temporary - a retry will probably work' : 'Looks permanent - needs a fix';\nconst where = ex && ex.lastNodeExecuted ? ` at \"${ex.lastNodeExecuted}\"` : '';\nconst text = `${!ex ? ':rotating_light:' : temp ? ':warning:' : ':red_circle:'} *${wf}* failed${where}\\n${msg}\\n${kind}${ex && ex.url ? `\\n${ex.url}` : ''}`;\nreturn [{ json: { url: SLACK_WEBHOOK_URL, send: Boolean(SLACK_WEBHOOK_URL), text, temporary: temp } }];\n"
+      },
+      "id": "f033ea41-8c11-59b3-aaa0-5f835d9a579f",
+      "name": "Classify and format",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -240,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ba18155e-abdf-58e1-ac76-e5ffc1785939",
+              "leftValue": "={{ $json.send }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "1f0bbf38-b32b-50e9-a725-c26c788c6b43",
+      "name": "Webhook set?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -20,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: $json.text }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "7505ed4c-0359-5aac-8b89-952295d26c74",
+      "name": "Send to Slack",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        200,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    }
+  ],
+  "connections": {
+    "When a workflow fails": {
+      "main": [
+        [
+          {
+            "node": "Classify and format",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify and format": {
+      "main": [
+        [
+          {
+            "node": "Webhook set?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook set?": {
+      "main": [
+        [
+          {
+            "node": "Send to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "pack": "n8n-error-dlq-pack",
+    "packVersion": "1.0.0"
+  },
+  "tags": []
+}
