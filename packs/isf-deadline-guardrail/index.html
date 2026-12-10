@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ISF 10+2 deadline tracker for n8n - 24-hour lading clock, missing elements, Slack alerts</title><meta name="description" content="Never miss an Importer Security Filing deadline. Hourly countdowns, missing-element checks and Slack alerts for every ocean shipment.">
+<link rel="canonical" href="https://jacaruso2.github.io/package-releases/packs/isf-deadline-guardrail/"><meta property="og:title" content="ISF 10+2 deadline tracker for n8n - 24-hour lading clock, missing elements, Slack alerts">
+<meta property="og:description" content="Never miss an Importer Security Filing deadline. Hourly countdowns, missing-element checks and Slack alerts for every ocean shipment."><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Product", "name": "ISF 10+2 Deadline Guardrail", "description": "Never miss an Importer Security Filing deadline. Hourly countdowns, missing-element checks and Slack alerts for every ocean shipment.", "image": "https://jacaruso2.github.io/package-releases/assets/isf-deadline-guardrail/cover.png", "offers": {"@type": "Offer", "price": "9.00", "priceCurrency": "USD", "availability": "https://schema.org/InStock", "url": "https://jacaruso2.github.io/package-releases/packs/isf-deadline-guardrail/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Does this file my ISF with CBP?", "acceptedAnswer": {"@type": "Answer", "text": "No. It tracks the deadlines and checks that your data is complete. You or your customs broker still file through ACE. Many importers use it to keep their broker and suppliers on schedule."}}, {"@type": "Question", "name": "Which deadlines does it track?", "acceptedAnswer": {"@type": "Answer", "text": "The filing deadline (24 hours before lading at the foreign port, for elements 1-8), and the arrival deadline for container stuffing location and consolidator (24 hours before arrival at the first US port, or at lading for voyages under 24 hours)."}}, {"@type": "Question", "name": "What if I don't know the exact lading time?", "acceptedAnswer": {"@type": "Answer", "text": "Leave the time blank. The form assumes the earliest moment of that date anywhere in the world, so the deadline it computes can only be early."}}, {"@type": "Question", "name": "Does it handle ISF-5 or in-bond cargo?", "acceptedAnswer": {"@type": "Answer", "text": "No. It covers the standard ISF-10 for cargo entering the US by ocean. ISF-5 (FROB, IE and T&E) is out of scope."}}, {"@type": "Question", "name": "Can several people add shipments?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Share the form link with whoever collects supplier data. Resubmitting the same shipment reference updates that shipment."}}, {"@type": "Question", "name": "Is there a free version?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The Lite version gives an hourly countdown to the filing deadline for unfiled shipments, and it's a free download on this pack's page."}}]}</script><meta property="og:image" content="https://jacaruso2.github.io/package-releases/assets/isf-deadline-guardrail/cover.png">
+<style>:root { --ink:#17181c; --muted:#5d5a55; --line:#e6e1d8; --bg:#fbf9f5; --accent:#d9642a; --accent-ink:#fff; }
+* { box-sizing: border-box; }
+body { margin:0; font: 17px/1.6 "Inter","Helvetica Neue",Arial,sans-serif; color:var(--ink); background:var(--bg); }
+a { color: var(--accent); }
+.wrap { max-width: 860px; margin: 0 auto; padding: 32px 22px 80px; }
+header.site { display:flex; justify-content:space-between; align-items:center; font-size:15px; color:var(--muted); margin-bottom:36px; }
+header.site a { color: inherit; text-decoration: none; font-weight: 600; }
+h1 { font-size: clamp(32px, 5vw, 48px); line-height:1.08; letter-spacing:-0.02em; margin: 0 0 14px; }
+.tagline { font-size: 21px; color: var(--muted); margin: 0 0 26px; }
+.cover { width:100%; border-radius: 14px; border:1px solid var(--line); display:block; margin: 8px 0 26px; }
+.buy { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin: 0 0 10px; }
+.btn { display:inline-block; padding: 13px 22px; border-radius: 10px; font-weight: 700; text-decoration:none; border:2px solid var(--accent); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); }
+.btn.secondary { color: var(--accent); background: transparent; }
+.price { font-weight: 800; font-size: 22px; margin-right: 6px; }
+.fine { font-size: 14px; color: var(--muted); margin: 4px 0 30px; }
+section { border-top: 1px solid var(--line); padding-top: 22px; margin-top: 30px; }
+h2 { font-size: 24px; margin: 0 0 12px; letter-spacing: -0.01em; }
+ul.hl { padding-left: 20px; }
+ul.hl li { margin: 6px 0; }
+.free { background:#fff; border:1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+details { border-bottom: 1px solid var(--line); padding: 12px 0; }
+summary { font-weight: 650; cursor: pointer; }
+.cards { display:grid; grid-template-columns: repeat(auto-fill, minmax(240px,1fr)); gap: 18px; }
+.card { background:#fff; border:1px solid var(--line); border-radius: 12px; overflow:hidden; text-decoration:none; color:inherit; }
+.card img { width:100%; display:block; }
+.card div { padding: 12px 14px 16px; }
+.card strong { display:block; margin-bottom: 4px; }
+footer { margin-top: 60px; font-size: 14px; color: var(--muted); }
+</style></head>
+<body><div class="wrap"><header class="site"><a href="https://jacaruso2.github.io/package-releases/">Ingentica Workflows</a><span>Workflows and templates for specific jobs</span></header>
+<h1>ISF 10+2 Deadline Guardrail</h1>
+<p class="tagline">Never miss an Importer Security Filing deadline. Hourly countdowns, missing-element checks and Slack alerts for every ocean shipment.</p>
+<div class="buy"><span class="price">$9</span><a class="btn primary" href="https://buy.polar.sh/polar_cl_V4EkAm22lhATjvUKTvbWxU5YJO1o9fQjwkCuD0byfQw">Buy now</a><a class="btn secondary" href="https://jacaruso.gumroad.com/l/vdpafk">Buy on Gumroad</a></div>
+<p class="fine">One-time purchase. Instant download. Refunds within 14 days. Passed 20 automated test cases in a real n8n instance.</p>
+<img class="cover" src="https://jacaruso2.github.io/package-releases/assets/isf-deadline-guardrail/cover.png" alt="ISF 10+2 Deadline Guardrail cover">
+<section><h2>What it does</h2><ul class="hl"><li>Tracks both CBP clocks - 24h before lading and 24h before US arrival</li><li>Names the missing data elements before each deadline</li><li>Checks HTSUS (6-10 digits) and country-of-origin format</li><li>Slack alerts at 72/48/24/6 hours and when overdue, once per stage</li><li>Shipment form for you or your suppliers, plus a daily board</li></ul></section>
+<section><p>A late or incomplete Importer Security Filing can cost <strong>$5,000 per violation</strong> in liquidated damages (19 CFR 113.62(j)). The data usually depends on suppliers and forwarders who aren't watching the clock.</p>
+<p><strong>ISF 10+2 Deadline Guardrail</strong> is a set of n8n workflows that watch every ocean shipment for you. Each hour they check both CBP deadlines and tell you in Slack what's due, what's missing, and how long you have left.</p>
+<h3>What's included</h3>
+<ul>
+<li><strong>Hourly deadline check</strong>: applies both ISF clocks to every shipment and alerts Slack at 72, 48, 24 and 6 hours before a deadline, and again when one is overdue. Each stage alerts once.</li>
+<li><strong>Missing-element check</strong>: names which of the 10 data elements are still blank before each deadline, and flags malformed HTSUS numbers and country codes.</li>
+<li><strong>Daily board</strong>: a morning summary of every open shipment with its countdown.</li>
+<li><strong>Shipment form</strong>: a web form to add or update shipments. Share it with whoever collects supplier data.</li>
+<li><strong>Error alert</strong>: a Slack message if the check itself fails, so it can't break silently.</li>
+<li><strong>Setup workflow and guide</strong>, plus a test report covering 20 automated cases run in a real n8n instance.</li>
+</ul>
+<h3>The two clocks it tracks</h3>
+<ul>
+<li><strong>Elements 1-8</strong> (seller, buyer, importer and consignee numbers, manufacturer, ship-to party, country of origin, HTSUS number) are due <strong>24 hours before the cargo is laden</strong> at the foreign port.</li>
+<li><strong>Container stuffing location and consolidator</strong> are due <strong>24 hours before arrival</strong> at the first US port, or at lading when the voyage is under 24 hours.</li>
+</ul>
+<p>Both are from 19 CFR 149.2(b). If you leave a time blank, the form assumes the earliest moment of that date, so deadlines can only come out early, never late.</p>
+<p>This is a deadline-tracking tool, <strong>not legal or customs advice</strong>, and it doesn't file the ISF for you. Check the requirements against current CBP guidance.</p>
+<p>One-time purchase. Refunds within 14 days if it doesn't work for you; email lucas@synthmaker.ai.</p></section>
+<section><h2>Requirements</h2><ul class="hl"><li>n8n 2.x with Data Tables (tested on n8n 2.50.8)</li><li>A Slack incoming webhook for alerts</li></ul></section>
+<section><h2>Free version</h2><div class="free"><strong>ISF Filing Countdown (Lite)</strong> is a free, smaller version you can import today. <a href="https://jacaruso2.github.io/package-releases/downloads/isf-deadline-guardrail/isf-filing-countdown-lite.json" download>Download the JSON</a>.</div></section>
+<section><h2>Questions</h2><details><summary>Does this file my ISF with CBP?</summary><p>No. It tracks the deadlines and checks that your data is complete. You or your customs broker still file through ACE. Many importers use it to keep their broker and suppliers on schedule.</p></details><details><summary>Which deadlines does it track?</summary><p>The filing deadline (24 hours before lading at the foreign port, for elements 1-8), and the arrival deadline for container stuffing location and consolidator (24 hours before arrival at the first US port, or at lading for voyages under 24 hours).</p></details><details><summary>What if I don&#x27;t know the exact lading time?</summary><p>Leave the time blank. The form assumes the earliest moment of that date anywhere in the world, so the deadline it computes can only be early.</p></details><details><summary>Does it handle ISF-5 or in-bond cargo?</summary><p>No. It covers the standard ISF-10 for cargo entering the US by ocean. ISF-5 (FROB, IE and T&amp;E) is out of scope.</p></details><details><summary>Can several people add shipments?</summary><p>Yes. Share the form link with whoever collects supplier data. Resubmitting the same shipment reference updates that shipment.</p></details><details><summary>Is there a free version?</summary><p>Yes. The Lite version gives an hourly countdown to the filing deadline for unfiled shipments, and it&#x27;s a free download on this pack&#x27;s page.</p></details></section>
+<footer>Ingentica Workflows · lucas@synthmaker.ai</footer></div></body></html>

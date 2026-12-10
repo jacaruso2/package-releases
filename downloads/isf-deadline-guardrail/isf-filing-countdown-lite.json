@@ -1,0 +1,210 @@
+{
+  "name": "ISF Filing Countdown (Lite)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## ISF Filing Countdown (Lite)\nEvery hour, lists unfiled shipments whose ISF filing deadline (24 hours before lading) is within 48 hours or overdue.\n\nNeeds a data table `isf_shipments` with columns shipment_ref, isf_status, lading_at (ISO date-time with offset).\n\nThe full **ISF 10+2 Deadline Guardrail** adds the arrival clock for stuffing location and consolidator, checks all 10 data elements and HTSUS format, alerts once per stage, posts a daily board and includes a shipment form.\n\nNot customs advice.",
+        "height": 320,
+        "width": 480
+      },
+      "id": "b5ac52a3-2d1d-5750-a4e0-bc3e7ce11fc9",
+      "name": "Read me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -560,
+        -360
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 1
+            }
+          ]
+        }
+      },
+      "id": "932b8a1d-faf4-52b3-8b8c-d49684362ddd",
+      "name": "Every hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -500,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ===================== EDIT THESE SETTINGS =====================\nconst SLACK_WEBHOOK_URL = '';   // leave empty to only see results in the execution log\nconst WARN_HOURS = 48;           // list shipments whose filing deadline is this close\n// ================== END OF SETTINGS ==================\nconst t = $input.first().json.timestamp ? new Date($input.first().json.timestamp) : new Date();\nreturn [{ json: { now: t.toISOString(), url: SLACK_WEBHOOK_URL, warn_hours: WARN_HOURS } }];\n"
+      },
+      "id": "032ec29d-821c-5c94-8533-9f91e996370e",
+      "name": "Settings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -280,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "isf_shipments"
+        },
+        "returnAll": true
+      },
+      "id": "d6d359c1-41c2-5e50-9dcd-95b45ee9bb21",
+      "name": "Get shipments",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        -60,
+        80
+      ],
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Lite: filing deadline only (24 hours before lading, 19 CFR 149.2(b)). No element checks,\n// no arrival clock, no once-per-stage memory - the full Guardrail adds those.\nconst s = $('Settings').first().json;\nconst now = new Date(s.now).getTime();\nconst due = [];\nfor (const i of $input.all()) {\n  const r = i.json || {};\n  if (!r.shipment_ref || ['filed', 'updated', 'withdrawn'].includes(String(r.isf_status || '').toLowerCase())) continue;\n  const lading = new Date(r.lading_at).getTime();\n  if (Number.isNaN(lading)) continue;\n  const hours = (lading - 24 * 3600e3 - now) / 3600e3;\n  if (hours <= s.warn_hours) due.push({ ref: r.shipment_ref, hours: Math.round(hours) });\n}\ndue.sort((a, b) => a.hours - b.hours);\nconst text = due.map((d) => `${d.hours < 0 ? ':rotating_light:' : ':warning:'} ${d.ref}: ISF ${d.hours < 0 ? `${-d.hours}h OVERDUE` : `due in ${d.hours}h`}`).join('\\n');\nreturn [{ json: { url: s.url, send: Boolean(text) && Boolean(s.url), count: due.length, text } }];\n"
+      },
+      "id": "959c915a-5b6b-525d-be28-acab64a58c08",
+      "name": "Countdown",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        160,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b94e07af-a0fd-5b8c-a835-23cea2da5857",
+              "leftValue": "={{ $json.send }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "f1b7681a-6daf-5618-b011-518de74738f0",
+      "name": "Anything due?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        380,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.url }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ text: $json.text }) }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "83a53871-8a7b-5f5c-8316-d7e7bf9fadf5",
+      "name": "Send to Slack",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        600,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    }
+  ],
+  "connections": {
+    "Every hour": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Get shipments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get shipments": {
+      "main": [
+        [
+          {
+            "node": "Countdown",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Countdown": {
+      "main": [
+        [
+          {
+            "node": "Anything due?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Anything due?": {
+      "main": [
+        [
+          {
+            "node": "Send to Slack",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "pack": "isf-deadline-guardrail",
+    "packVersion": "1.0.0"
+  },
+  "tags": []
+}
