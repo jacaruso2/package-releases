@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FMCSA carrier vetting in n8n - authority, insurance and safety checks with daily change alerts</title><meta name="description" content="Check any carrier against FMCSA in seconds, get approve, review or reject with reasons, and hear about it when a carrier you use loses authority or insurance.">
+<link rel="canonical" href="https://jacaruso2.github.io/package-releases/packs/fmcsa-carrier-check/"><meta property="og:title" content="FMCSA carrier vetting in n8n - authority, insurance and safety checks with daily change alerts">
+<meta property="og:description" content="Check any carrier against FMCSA in seconds, get approve, review or reject with reasons, and hear about it when a carrier you use loses authority or insurance."><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Product", "name": "FMCSA Carrier Verification Bot", "description": "Check any carrier against FMCSA in seconds, get approve, review or reject with reasons, and hear about it when a carrier you use loses authority or insurance.", "image": "https://jacaruso2.github.io/package-releases/assets/fmcsa-carrier-check/cover.png", "offers": {"@type": "Offer", "price": "9.00", "priceCurrency": "USD", "availability": "https://schema.org/InStock", "url": "https://jacaruso2.github.io/package-releases/packs/fmcsa-carrier-check/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Do I need an FMCSA account?", "acceptedAnswer": {"@type": "Answer", "text": "You need a free FMCSA QCMobile WebKey. Sign in at mobile.fmcsa.dot.gov/QCDevsite with a Login.gov account and create one. It takes a few minutes, and the setup guide walks you through it."}}, {"@type": "Question", "name": "Does this replace Highway, RMIS or Carrier Assure?", "acceptedAnswer": {"@type": "Answer", "text": "Not entirely. Those add identity verification, fraud networks and onboarding packets. This pack covers the FMCSA side, which is status, authority, insurance on file and safety rating, plus daily change monitoring. It's a one-time purchase that runs on your own n8n. Many small brokers use it in place of checking SAFER by hand, or alongside a fraud tool."}}, {"@type": "Question", "name": "Will it catch double brokering or identity theft?", "acceptedAnswer": {"@type": "Answer", "text": "Only partly. It flags carriers that also hold broker authority, report no trucks, or change their legal name. It doesn't verify phone numbers, emails or equipment, so keep your own identity checks."}}, {"@type": "Question", "name": "Where does the insurance information come from?", "acceptedAnswer": {"@type": "Answer", "text": "From FMCSA, which shows the liability insurance insurers have filed for the carrier. Policy expiry dates aren't in that data, so you record the date on the carrier's certificate of insurance and the pack reminds you before it expires."}}, {"@type": "Question", "name": "How many carriers can it monitor?", "acceptedAnswer": {"@type": "Answer", "text": "It re-checks up to 300 a day by default, oldest check first. That's a setting, and FMCSA's API is free."}}, {"@type": "Question", "name": "Is there a free version?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The Lite version is a form that runs three basic checks on one carrier, and it's a free download on this pack's page."}}]}</script><meta property="og:image" content="https://jacaruso2.github.io/package-releases/assets/fmcsa-carrier-check/cover.png">
+<style>:root { --ink:#17181c; --muted:#5d5a55; --line:#e6e1d8; --bg:#fbf9f5; --accent:#d9642a; --accent-ink:#fff; }
+* { box-sizing: border-box; }
+body { margin:0; font: 17px/1.6 "Inter","Helvetica Neue",Arial,sans-serif; color:var(--ink); background:var(--bg); }
+a { color: var(--accent); }
+.wrap { max-width: 860px; margin: 0 auto; padding: 32px 22px 80px; }
+header.site { display:flex; justify-content:space-between; align-items:center; font-size:15px; color:var(--muted); margin-bottom:36px; }
+header.site a { color: inherit; text-decoration: none; font-weight: 600; }
+h1 { font-size: clamp(32px, 5vw, 48px); line-height:1.08; letter-spacing:-0.02em; margin: 0 0 14px; }
+.tagline { font-size: 21px; color: var(--muted); margin: 0 0 26px; }
+.cover { width:100%; border-radius: 14px; border:1px solid var(--line); display:block; margin: 8px 0 26px; }
+.buy { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin: 0 0 10px; }
+.btn { display:inline-block; padding: 13px 22px; border-radius: 10px; font-weight: 700; text-decoration:none; border:2px solid var(--accent); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); }
+.btn.secondary { color: var(--accent); background: transparent; }
+.price { font-weight: 800; font-size: 22px; margin-right: 6px; }
+.fine { font-size: 14px; color: var(--muted); margin: 4px 0 30px; }
+section { border-top: 1px solid var(--line); padding-top: 22px; margin-top: 30px; }
+h2 { font-size: 24px; margin: 0 0 12px; letter-spacing: -0.01em; }
+ul.hl { padding-left: 20px; }
+ul.hl li { margin: 6px 0; }
+.free { background:#fff; border:1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+details { border-bottom: 1px solid var(--line); padding: 12px 0; }
+summary { font-weight: 650; cursor: pointer; }
+.cards { display:grid; grid-template-columns: repeat(auto-fill, minmax(240px,1fr)); gap: 18px; }
+.card { background:#fff; border:1px solid var(--line); border-radius: 12px; overflow:hidden; text-decoration:none; color:inherit; }
+.card img { width:100%; display:block; }
+.card div { padding: 12px 14px 16px; }
+.card strong { display:block; margin-bottom: 4px; }
+footer { margin-top: 60px; font-size: 14px; color: var(--muted); }
+</style></head>
+<body><div class="wrap"><header class="site"><a href="https://jacaruso2.github.io/package-releases/">Ingentica Workflows</a><span>Workflows and templates for specific jobs</span></header>
+<h1>FMCSA Carrier Verification Bot</h1>
+<p class="tagline">Check any carrier against FMCSA in seconds, get approve, review or reject with reasons, and hear about it when a carrier you use loses authority or insurance.</p>
+<div class="buy"><span class="price">$9</span><a class="btn primary" href="https://buy.polar.sh/polar_cl_crBtoasE9Yp4g3M8NUM9rVijh8yj59RWyUagG3tle0I">Buy now</a><a class="btn secondary" href="https://jacaruso.gumroad.com/l/wzbwzc">Buy on Gumroad</a></div>
+<p class="fine">One-time purchase. Instant download. Refunds within 14 days. Passed 35 automated test cases in a real n8n instance.</p>
+<img class="cover" src="https://jacaruso2.github.io/package-releases/assets/fmcsa-carrier-check/cover.png" alt="FMCSA Carrier Verification Bot cover">
+<section><h2>What it does</h2><ul class="hl"><li>Approve, review or reject with plain-English reasons, using your own rules</li><li>Checks operating status, authority, out-of-service orders, safety rating and insurance on file</li><li>Daily monitor flags carriers that lose authority or insurance, or change rating or name</li><li>Certificate-of-insurance reminders at 30, 14, 7 and 1 days, then on expiry</li><li>Webhook for your TMS, a form for dispatchers, and a log of every carrier checked</li></ul></section>
+<section><p>A carrier that checked out last month can lose its authority or insurance this week. Since May 2026, brokers can also face state negligent-selection claims over the carriers they pick (<em>Montgomery v. Caribe Transport II</em>).</p>
+<p><strong>FMCSA Carrier Verification Bot</strong> is a set of n8n workflows. It checks any carrier against FMCSA's own data in seconds and answers <strong>approve</strong>, <strong>review</strong> or <strong>reject</strong> with plain-English reasons. Then it keeps watching the carriers you use.</p>
+<h3>What's included</h3>
+<ul>
+<li><strong>Carrier check</strong>: give it a USDOT or MC number and get a verdict using your rules. Use it through a webhook for your TMS or from any n8n workflow. Every check is saved, with its reasons and time, to a carrier log.</li>
+<li><strong>Check-or-add form</strong>: a web page your dispatchers can use without opening n8n.</li>
+<li><strong>Daily monitor</strong>: re-checks your carriers every morning and posts one Slack message listing what changed: authority, out-of-service orders, insurance on file, safety rating, legal name or verdict.</li>
+<li><strong>Certificate-of-insurance reminders</strong>: record a COI's expiry date, and you're reminded at 30, 14, 7 and 1 days before, then on expiry.</li>
+<li><strong>Example</strong>: books a load only when the carrier is approved.</li>
+<li><strong>Error alert, setup workflow and guide</strong>, plus a test report covering 35 automated cases run in a real n8n instance.</li>
+</ul>
+<h3>What it checks</h3>
+<ul>
+<li>Allowed to operate, active USDOT registration and out-of-service orders</li>
+<li>Active for-hire (common or contract) authority</li>
+<li>Liability insurance on file against your minimum. The default is $750,000, the federal minimum for general freight (49 CFR 387.9).</li>
+<li>Safety rating: Unsatisfactory is a reject, Conditional a review</li>
+<li>Flags for review: the carrier also holds broker authority, it has no trucks on record, its MCS-150 update is overdue, its legal name changed, or there's no cargo insurance (optional)</li>
+<li>Your do-not-use list</li>
+</ul>
+<p>Every rule is a setting you can change.</p>
+<p>It's a screening tool built on FMCSA's public record, <strong>not legal or insurance advice</strong>. It doesn't verify a caller's identity or catch every fraud, so keep your own checks.</p>
+<p>One-time purchase. Refunds within 14 days if it doesn't work for you; email lucas@synthmaker.ai.</p></section>
+<section><h2>Requirements</h2><ul class="hl"><li>n8n 2.x with Data Tables (tested on n8n 2.50.8)</li><li>A free FMCSA QCMobile WebKey (sign in with Login.gov)</li><li>A Slack incoming webhook (optional, for alerts)</li></ul></section>
+<section><h2>Free version</h2><div class="free"><strong>FMCSA Quick Carrier Check (Lite)</strong> is a free, smaller version you can import today. <a href="https://jacaruso2.github.io/package-releases/downloads/fmcsa-carrier-check/fmcsa-quick-check-lite.json" download>Download the JSON</a>.</div></section>
+<section><h2>Questions</h2><details><summary>Do I need an FMCSA account?</summary><p>You need a free FMCSA QCMobile WebKey. Sign in at mobile.fmcsa.dot.gov/QCDevsite with a Login.gov account and create one. It takes a few minutes, and the setup guide walks you through it.</p></details><details><summary>Does this replace Highway, RMIS or Carrier Assure?</summary><p>Not entirely. Those add identity verification, fraud networks and onboarding packets. This pack covers the FMCSA side, which is status, authority, insurance on file and safety rating, plus daily change monitoring. It&#x27;s a one-time purchase that runs on your own n8n. Many small brokers use it in place of checking SAFER by hand, or alongside a fraud tool.</p></details><details><summary>Will it catch double brokering or identity theft?</summary><p>Only partly. It flags carriers that also hold broker authority, report no trucks, or change their legal name. It doesn&#x27;t verify phone numbers, emails or equipment, so keep your own identity checks.</p></details><details><summary>Where does the insurance information come from?</summary><p>From FMCSA, which shows the liability insurance insurers have filed for the carrier. Policy expiry dates aren&#x27;t in that data, so you record the date on the carrier&#x27;s certificate of insurance and the pack reminds you before it expires.</p></details><details><summary>How many carriers can it monitor?</summary><p>It re-checks up to 300 a day by default, oldest check first. That&#x27;s a setting, and FMCSA&#x27;s API is free.</p></details><details><summary>Is there a free version?</summary><p>Yes. The Lite version is a form that runs three basic checks on one carrier, and it&#x27;s a free download on this pack&#x27;s page.</p></details></section>
+<footer>Ingentica Workflows · lucas@synthmaker.ai</footer></div></body></html>

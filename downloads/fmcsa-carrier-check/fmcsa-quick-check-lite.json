@@ -1,0 +1,270 @@
+{
+  "name": "FMCSA Quick Carrier Check (Lite)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## FMCSA Quick Carrier Check (Lite)\nA form: type a USDOT or MC number and see three basic checks from FMCSA: allowed to operate, active for-hire authority, and $750,000 liability insurance on file.\n\nSet your free FMCSA WebKey in **Read number**.\n\nThe full **FMCSA Carrier Verification Bot** adds your own rules, approve/review/reject verdicts, a carrier log, daily change monitoring, certificate-of-insurance reminders, Slack alerts and a webhook for your TMS.",
+        "height": 320,
+        "width": 480
+      },
+      "id": "278da8d2-497e-548c-977b-477544afbbec",
+      "name": "Read me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -600,
+        -400
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Quick carrier check",
+        "formDescription": "Basic FMCSA checks for one carrier.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "USDOT or MC number",
+              "fieldType": "text",
+              "requiredField": true,
+              "placeholder": "1234567 or MC-123456"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "93052255-2793-5c50-aafc-e613c1d30448",
+      "name": "Carrier form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        -540,
+        100
+      ],
+      "webhookId": "400d25b0-07b1-531a-86ed-733f5a8370c7"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ===================== EDIT THESE SETTINGS =====================\n// Free FMCSA QCMobile WebKey from https://mobile.fmcsa.dot.gov/QCDevsite (sign in with Login.gov).\nconst FMCSA_WEB_KEY = '';\n// ================== END OF SETTINGS ==================\nconst v = String($input.first().json['USDOT or MC number'] || '').trim();\nconst isMc = /^(mc|mx|ff)\\b|^(mc|mx|ff)[\\s#:-]*\\d/i.test(v);\nconst m = v.replace(/^(us\\s*dot|usdot|dot)[\\s#:-]*/i, '').replace(/^(mc|mx|ff)[\\s#:-]*/i, '').match(/^\\d{1,8}(?=\\D|$)/);\nconst n = m ? m[0].replace(/^0+(?=\\d)/, '') : '';\nconst base = 'https://mobile.fmcsa.dot.gov/qc/services';\nconst error = !FMCSA_WEB_KEY ? 'Set FMCSA_WEB_KEY in the \"Read number\" node first.' : !n ? `\"${v}\" is not a USDOT or MC number.` : '';\nreturn [{ json: { valid: !error, error, web_key: FMCSA_WEB_KEY,\n  url: isMc ? `${base}/carriers/docket-number/${n}` : `${base}/carriers/${n}`, asked: isMc ? `MC ${n}` : `USDOT ${n}` } }];\n"
+      },
+      "id": "35f3b0e0-9f2c-59f1-9994-29495d51c298",
+      "name": "Read number",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -320,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c00870bc-bff2-50a9-b5a1-38897ba8ec4d",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "cedf501b-fbfb-5f22-95cb-766e091487dc",
+      "name": "Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -100,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $json.url }}",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "webKey",
+              "value": "={{ $json.web_key }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "18f757ac-2109-5bce-bc82-fe8487751c39",
+      "name": "Look up carrier (FMCSA)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        120,
+        20
+      ],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Lite: three checks only. The full pack adds your own rules (insurance minimum, safety rating,\n// cargo insurance, broker authority, do-not-use list), a carrier log, daily change monitoring,\n// certificate-of-insurance reminders, Slack alerts and a webhook for your TMS.\nconst q = $('Read number').first().json;\nconst r = $input.first().json || {};\nconst content = r.content;\nconst c = Array.isArray(content) ? (content[0] && (content[0].carrier || content[0])) : content && (content.carrier || content);\nif (!c || (!c.dotNumber && !c.legalName)) {\n  const err = r.error ? String(r.error.message || r.error) : '';\n  return [{ json: { title: err && !/404|not found/i.test(err) ? 'Could not check' : 'Not found',\n    message: err && !/404|not found/i.test(err) ? `FMCSA lookup failed: ${err}` : `No FMCSA record for ${q.asked}.` } }];\n}\nconst allowed = String(c.allowedToOperate ?? c.allowToOperate ?? '').toUpperCase() === 'Y';\nconst authority = [c.commonAuthorityStatus, c.contractAuthorityStatus].map((x) => String(x || '').toUpperCase()).includes('A');\nconst bipd = Number(c.bipdInsuranceOnFile);\nconst insured = Number.isFinite(bipd) && bipd >= 750;\nconst lines = [\n  `${allowed ? 'OK' : 'NO'} - Allowed to operate`,\n  `${authority ? 'OK' : 'NO'} - Active for-hire authority`,\n  `${insured ? 'OK' : 'NO'} - Liability insurance on file of $750,000 or more (reported: ${Number.isFinite(bipd) ? `$${(bipd * 1000).toLocaleString('en-US')}` : 'none'})`,\n];\nconst pass = allowed && authority && insured;\nreturn [{ json: { title: `${pass ? 'Passes basic checks' : 'Fails basic checks'}: ${c.legalName || q.asked}`,\n  message: `${lines.join('\\n')}\\nUSDOT ${c.dotNumber}. Basic checks only; not legal or insurance advice.` } }];\n"
+      },
+      "id": "b0564905-fc46-561f-a018-076f6d1d61d2",
+      "name": "Basic checks",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        340,
+        20
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "={{ $json.title }}",
+        "completionMessage": "={{ $json.message }}",
+        "options": {}
+      },
+      "id": "20ce7088-5734-5496-ad54-870175315495",
+      "name": "Show result",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [
+        560,
+        20
+      ],
+      "webhookId": "937b3579-9f60-539d-b36f-1ef5de4e8c38"
+    },
+    {
+      "parameters": {
+        "jsCode": "const q = $input.first().json;\nreturn [{ json: { title: 'Check the number', message: q.error } }];\n"
+      },
+      "id": "81782cca-70dc-5405-a69d-04579cbbc10b",
+      "name": "Bad number",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        120,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "={{ $json.title }}",
+        "completionMessage": "={{ $json.message }}",
+        "options": {}
+      },
+      "id": "8ddb1fa3-d1af-5b20-895a-ef14c2a6c940",
+      "name": "Show problem",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [
+        340,
+        220
+      ],
+      "webhookId": "27b22597-74e5-5647-acbc-55ade743a7d0"
+    }
+  ],
+  "connections": {
+    "Carrier form": {
+      "main": [
+        [
+          {
+            "node": "Read number",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read number": {
+      "main": [
+        [
+          {
+            "node": "Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid?": {
+      "main": [
+        [
+          {
+            "node": "Look up carrier (FMCSA)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Bad number",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Look up carrier (FMCSA)": {
+      "main": [
+        [
+          {
+            "node": "Basic checks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic checks": {
+      "main": [
+        [
+          {
+            "node": "Show result",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Bad number": {
+      "main": [
+        [
+          {
+            "node": "Show problem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "pack": "fmcsa-carrier-check",
+    "packVersion": "1.0.0"
+  },
+  "tags": []
+}
