@@ -1,0 +1,226 @@
+{
+  "name": "Refi Break-Even Calculator (Lite)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Refi Break-Even Calculator (Lite)\nA form: enter a loan balance, the current rate and years left, a new rate, term and closing costs. It shows the new payment, monthly savings, break-even month and total cost difference.\n\nNo API keys or accounts needed.\n\nThe full **Mortgage Rate-Drop Refi Alerts** pack runs this math every week for every past client against the Freddie Mac average (via FRED), applies your rules, sends you a digest of who qualifies and who's close, and can draft compliant check-in emails in Gmail.",
+        "height": 360,
+        "width": 500
+      },
+      "id": "f0cd5fe8-ef37-57da-bdc3-290df4b5e0a9",
+      "name": "Read me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -620,
+        -440
+      ]
+    },
+    {
+      "parameters": {
+        "formTitle": "Refinance break-even calculator",
+        "formDescription": "Principal and interest only. An estimate, not a loan offer.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Current loan balance",
+              "fieldType": "text",
+              "requiredField": true,
+              "placeholder": "350,000"
+            },
+            {
+              "fieldLabel": "Current interest rate (%)",
+              "fieldType": "text",
+              "requiredField": true,
+              "placeholder": "7.25"
+            },
+            {
+              "fieldLabel": "Years left on the loan",
+              "fieldType": "text",
+              "requiredField": true,
+              "placeholder": "27"
+            },
+            {
+              "fieldLabel": "New interest rate (%)",
+              "fieldType": "text",
+              "requiredField": true,
+              "placeholder": "6.5"
+            },
+            {
+              "fieldLabel": "New loan term",
+              "fieldType": "dropdown",
+              "requiredField": true,
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "30 years"
+                  },
+                  {
+                    "option": "20 years"
+                  },
+                  {
+                    "option": "15 years"
+                  },
+                  {
+                    "option": "Same as years left"
+                  }
+                ]
+              }
+            },
+            {
+              "fieldLabel": "Closing costs",
+              "fieldType": "text",
+              "requiredField": false,
+              "placeholder": "4,000"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6c56d997-9265-5ad1-a6be-da04233f5464",
+      "name": "Refi form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
+      "position": [
+        -560,
+        100
+      ],
+      "webhookId": "1bbea0b6-672b-5e97-9fe7-4c8efd49026c"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ---- helpers (the same in every workflow of this pack) ----\nconst num = (v) => {\n  if (v === null || v === undefined || typeof v === 'boolean') return NaN;\n  const t = String(v).replace(/[$,%\\s]/g, '');\n  return t === '' ? NaN : Number(t);\n};\nconst yes = (v) => v === true || /^(y|yes|true|1|x)$/i.test(String(v ?? '').trim());\nconst pad = (n) => String(n).padStart(2, '0');\nconst isoDate = (v) => {\n  if (v === null || v === undefined) return '';\n  const t = String(v).trim();\n  let y, m, d, x;\n  if ((x = t.match(/^(\\d{4})-(\\d{1,2})-(\\d{1,2})/))) [y, m, d] = [+x[1], +x[2], +x[3]];\n  else if ((x = t.match(/^(\\d{1,2})\\/(\\d{1,2})\\/(\\d{2}|\\d{4})$/))) [m, d, y] = [+x[1], +x[2], x[3].length === 2 ? 2000 + +x[3] : +x[3]];\n  else return '';\n  const c = new Date(Date.UTC(y, m - 1, d));\n  return c.getUTCFullYear() === y && c.getUTCMonth() === m - 1 && c.getUTCDate() === d ? `${y}-${pad(m)}-${pad(d)}` : '';\n};\n// Monthly principal and interest on a fixed-rate loan.\nconst pmt = (L, ratePct, n) => {\n  const r = ratePct / 1200;\n  if (!(n > 0)) return 0;\n  return r === 0 ? L / n : (L * r) / (1 - Math.pow(1 + r, -n));\n};\nconst balanceAfter = (L, ratePct, n, k) => {\n  const r = ratePct / 1200;\n  const P = pmt(L, ratePct, n);\n  if (r === 0) return Math.max(0, L - P * k);\n  return Math.max(0, L * Math.pow(1 + r, k) - (P * (Math.pow(1 + r, k) - 1)) / r);\n};\n// Payments made by date d. The first payment is assumed due on the 1st of the second month after\n// closing (closed March 15 -> first payment May 1). Enter current_balance for exact numbers.\nconst paymentsMade = (closedOn, d) => {\n  const c = new Date(closedOn + 'T00:00:00Z');\n  const first = new Date(Date.UTC(c.getUTCFullYear(), c.getUTCMonth() + 2, 1));\n  if (d < first) return 0;\n  return (d.getUTCFullYear() - first.getUTCFullYear()) * 12 + (d.getUTCMonth() - first.getUTCMonth()) + 1;\n};\nconst money = (x) => `$${Math.round(x).toLocaleString('en-US')}`;\nconst pct = (x) => {\n  let t = Number(x).toFixed(3);\n  if (t.endsWith('0')) t = t.slice(0, -1);\n  return `${t}%`;\n};\nconst MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\nconst MONTHS_LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];\n\nconst f = $input.first().json;\nconst g = (l) => (f[l] === undefined || f[l] === null ? '' : String(f[l]).trim());\nconst bal = num(g('Current loan balance'));\nconst rate = num(g('Current interest rate (%)'));\nconst years = num(g('Years left on the loan'));\nconst newRate = num(g('New interest rate (%)'));\nconst costs = g('Closing costs') === '' ? 0 : num(g('Closing costs'));\nconst termSel = g('New loan term');\nconst problems = [];\nif (!(bal > 0)) problems.push('Current loan balance should be a dollar amount, like 350,000.');\nif (!(rate > 0 && rate <= 20)) problems.push('Current interest rate should be a percentage, like 7.25.');\nif (!(years > 0 && years <= 40)) problems.push('Years left should be a number from 1 to 40.');\nif (!(newRate > 0 && newRate <= 20)) problems.push('New interest rate should be a percentage, like 6.5.');\nif (!(costs >= 0)) problems.push('Closing costs should be a dollar amount (0 if none).');\nif (problems.length) return [{ json: { ok: false, title: 'Check the numbers', message: problems.map((p) => `- ${p}`).join('\\n') } }];\nconst nLeft = Math.round(years * 12);\nconst newN = /same/i.test(termSel) || !termSel ? nLeft : Number(termSel.replace(/\\D/g, '')) * 12;\nconst oldPI = pmt(bal, rate, nLeft);\nconst newPI = pmt(bal, newRate, newN);\nconst savings = oldPI - newPI;\nconst be = savings > 0 ? Math.ceil(costs / savings - 1e-9) : null;\nconst totalOld = oldPI * nLeft;\nconst totalNew = newPI * newN + costs;\nconst diff = totalNew - totalOld;\nconst lines = [\n  `Current payment (principal and interest): ${money(oldPI)} a month for ${nLeft} more months.`,\n  `New payment: ${money(newPI)} a month at ${pct(newRate)} for ${newN} months.`,\n  savings > 0 ? `Monthly difference: ${money(savings)} less.` : `Monthly difference: ${money(-savings)} more. The new payment isn't lower.`,\n  be === null ? 'Break-even: never, because the payment doesn\\'t go down.'\n    : `Break-even on ${money(costs)} of closing costs: ${be} ${be === 1 ? 'month' : 'months'} (about ${(be / 12).toFixed(1)} years).`,\n  `Total still to pay: ${money(totalOld)} now vs ${money(totalNew)} with the refinance, including costs (${diff > 0 ? `${money(diff)} more` : `${money(-diff)} less`}).`,\n  'Principal and interest only: taxes, insurance, mortgage insurance and escrow aren\\'t included. An estimate, not a loan offer.',\n];\nreturn [{ json: { ok: true, title: savings > 0 ? `Saves about ${money(savings)} a month` : 'No monthly savings', message: lines.join('\\n'),\n  old_pi: Math.round(oldPI * 100) / 100, new_pi: Math.round(newPI * 100) / 100, savings: Math.round(savings * 100) / 100, breakeven: be,\n  total_difference: Math.round(diff * 100) / 100 } }];\n"
+      },
+      "id": "77986cf2-d532-5930-915d-eaad06b957eb",
+      "name": "Calculate",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -340,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "af483083-b65e-5bbd-8d44-7993cd637dbc",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a3fef432-c9e5-50bd-bbb0-9fafa43533d2",
+      "name": "Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -120,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "={{ $json.title }}",
+        "completionMessage": "={{ $json.message }}",
+        "options": {}
+      },
+      "id": "3c384205-c438-5e26-b5cd-95b272cd78db",
+      "name": "Show result",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [
+        100,
+        20
+      ],
+      "webhookId": "93db73e2-0550-5261-868a-e9a8f1ca495e"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "respondWith": "text",
+        "completionTitle": "={{ $json.title }}",
+        "completionMessage": "={{ $json.message }}",
+        "options": {}
+      },
+      "id": "75e7c6be-9e3b-5af3-a90e-eaeb1caec531",
+      "name": "Show problem",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 1,
+      "position": [
+        100,
+        200
+      ],
+      "webhookId": "32b45cbf-ee2c-53a9-aefd-c8b9cbb32f2a"
+    }
+  ],
+  "connections": {
+    "Refi form": {
+      "main": [
+        [
+          {
+            "node": "Calculate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculate": {
+      "main": [
+        [
+          {
+            "node": "Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid?": {
+      "main": [
+        [
+          {
+            "node": "Show result",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Show problem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "pack": "refi-rate-drop-alerts",
+    "packVersion": "1.0.0"
+  },
+  "tags": []
+}
