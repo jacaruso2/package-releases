@@ -1,0 +1,378 @@
+{
+  "name": "Shopify Payout Journal (Lite)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## Shopify Payout Journal (Lite)\nClick **Execute workflow** to turn your paid Shopify Payments payouts from the last 14 days into **balanced journal lines** you can type into Xero, QuickBooks or any ledger:\n\nDr Shopify clearing (net payout) · Dr fees · Dr refunds · Cr sales · ± adjustments\n\nEach payout is checked: if Shopify's summary doesn't add up to the deposit, it says so.\n\n**Setup:** in Shopify's Dev Dashboard, create an app with the scopes `read_shopify_payments_payouts` and `read_shopify_payments_accounts`, install it on your store, and paste its Client ID and secret into **Settings** with your store's .myshopify.com address.\n\nThe full pack runs daily, posts drafts to Xero or entries to QuickBooks, splits sales tax and shipping from each order, never posts a payout twice and alerts you to failed payouts.",
+        "height": 440,
+        "width": 560
+      },
+      "id": "ea8026ba-443b-52dd-a936-f68f530c3084",
+      "name": "Read me",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -760,
+        -480
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "05eb8870-a6c4-57f8-aa2f-7c1fa48677ce",
+      "name": "Run now",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -760,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ===================== EDIT THESE SETTINGS =====================\n// Your store's .myshopify.com address (not your custom domain), e.g. 'my-store.myshopify.com'.\nconst SHOP_DOMAIN = '';\n// From a Dev Dashboard app with the read_shopify_payments_payouts and read_shopify_payments_accounts scopes,\n// installed on your store (see the Read me note)...\nconst SHOPIFY_CLIENT_ID = '';\nconst SHOPIFY_CLIENT_SECRET = '';\n// ...or the Admin API token (shpat_...) of a legacy custom app made in the Shopify admin.\nconst SHOPIFY_ACCESS_TOKEN = '';\nconst SHOPIFY_API_VERSION = '2026-10';\nconst DAYS_BACK = 14;      // paid payouts issued in the last N days\nconst TIMEZONE = 'UTC';    // journal date = payout date in this time zone, e.g. 'America/New_York'\n// Account names (or codes) printed on each journal line:\nconst ACCOUNTS = {\n  payout: 'Shopify Clearing',\n  fees: 'Shopify Fees',\n  sales: 'Sales',\n  refunds: 'Refunds',\n  adjustments: 'Shopify Adjustments',\n};\n// ================== END OF SETTINGS ==================\nconst input = $input.first().json || {};\nconst now = input.now_override ? new Date(input.now_override) : new Date(); // now_override is only used by tests\nconst clean = (x) => String(x ?? '').trim();\nconst problems = [];\nlet shop = clean(SHOP_DOMAIN).toLowerCase().replace(/^https?:\\/\\//, '').replace(/\\/.*$/, '');\nif (shop && !shop.includes('.')) shop += '.myshopify.com';\nif (!/^[a-z0-9][a-z0-9-]*\\.myshopify\\.com$/.test(shop)) problems.push(\"SHOP_DOMAIN should be your store's .myshopify.com address, e.g. 'my-store.myshopify.com'.\");\nconst token = clean(SHOPIFY_ACCESS_TOKEN), cid = clean(SHOPIFY_CLIENT_ID), csec = clean(SHOPIFY_CLIENT_SECRET);\nif (!token && !(cid && csec)) problems.push('Fill in SHOPIFY_CLIENT_ID and SHOPIFY_CLIENT_SECRET (or SHOPIFY_ACCESS_TOKEN for a legacy custom app).');\nconst days = Math.floor(Number(DAYS_BACK));\nif (!(days >= 1 && days <= 365)) problems.push('DAYS_BACK should be a number of days from 1 to 365.');\nconst tz = clean(TIMEZONE) || 'UTC';\ntry { new Intl.DateTimeFormat('en-US', { timeZone: tz }).format(now); } catch (e) { problems.push(`TIMEZONE \"${tz}\" isn't a time zone name like 'America/New_York'.`); }\nconst acc = {};\nfor (const [k, v] of Object.entries(ACCOUNTS || {})) acc[k] = clean(v);\nfor (const k of ['shipping', 'sales_tax', 'tips', 'duties', 'chargebacks', 'reserves']) acc[k] = acc[k] || (['shipping', 'tips'].includes(k) ? acc.sales : acc.adjustments);\nconst since = new Date(now.getTime() - (days > 0 ? days : 14) * 86400000).toISOString().slice(0, 10);\nreturn [{ json: {\n  ok: problems.length === 0, problems, now: now.toISOString(), shop, api_version: clean(SHOPIFY_API_VERSION),\n  use_client_credentials: !token && Boolean(cid && csec), client_id: cid, client_secret: csec, access_token: token,\n  start_date: since, timezone: tz, accounts: acc,\n} }];\n"
+      },
+      "id": "aa9e6fa6-6994-57b7-8064-00a70c8bf718",
+      "name": "Settings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -540,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "fc8127f2-d2ac-5208-943d-5940ade662e5",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b61ed6b9-b7f5-5e6a-8af4-404a469694a2",
+      "name": "Settings OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -320,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ecf1658c-96a4-59ef-ba77-e3a6c4d0c195",
+              "leftValue": "={{ $json.use_client_credentials }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "ebad569e-53c3-5070-a49c-e29c74c20d9f",
+      "name": "Use client credentials?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -100,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ 'https://' + $json.shop + '/admin/oauth/access_token' }}",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "grant_type",
+              "value": "client_credentials"
+            },
+            {
+              "name": "client_id",
+              "value": "={{ $json.client_id }}"
+            },
+            {
+              "name": "client_secret",
+              "value": "={{ $json.client_secret }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "63938fb7-5898-5f84-a85c-0fff63e19790",
+      "name": "Get Shopify token",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        120,
+        -40
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ---- helpers (the same in every workflow of this pack) ----\nconst grab = (name) => { try { return $(name).first().json; } catch (e) { return null; } };\nconst grabAll = (name) => { try { return $(name).all().map((i) => i.json); } catch (e) { return null; } };\n// Money as whole cents, so totals add up exactly. '' or junk -> NaN.\nconst cents = (v) => {\n  if (v === null || v === undefined || typeof v === 'boolean') return NaN;\n  const t = String(v).replace(/[,\\s]/g, '');\n  if (t === '') return NaN;\n  const n = Number(t);\n  return Number.isFinite(n) ? Math.round(n * 100) : NaN;\n};\nconst amt = (m) => cents(m && typeof m === 'object' ? m.amount : m);\nconst z = (c) => (Number.isFinite(c) ? c : 0);\nconst fmt = (c) => (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });\nconst MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\nconst localDate = (iso, tz) => {\n  const d = new Date(iso);\n  if (isNaN(d)) return '';\n  try {\n    return new Intl.DateTimeFormat('en-CA', { timeZone: tz || 'UTC', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);\n  } catch (e) {\n    return d.toISOString().slice(0, 10);\n  }\n};\nconst pretty = (ymd) => {\n  const m = String(ymd || '').match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);\n  return m ? `${MONTHS[+m[2] - 1]} ${+m[3]}, ${m[1]}` : String(ymd || '');\n};\nconst errText = (e) => {\n  if (!e) return '';\n  if (typeof e === 'string') return e;\n  const parts = [e.message, e.description].filter((x) => x && typeof x === 'string');\n  let t = parts.join(' ').trim() || JSON.stringify(e).slice(0, 300);\n  // Xero and QuickBooks put the useful part in \"Message\" / \"Detail\" inside the body\n  const found = [...t.matchAll(/\\\\?\"(?:Message|Detail)\\\\?\"\\s*:\\s*\\\\?\"([^\"\\\\]+)/g)].map((x) => x[1]);\n  const uniq = [...new Set(found)].filter((x) => !/validation exception occurred/i.test(x));\n  if (uniq.length) t = uniq.join('; ');\n  return t.length > 400 ? t.slice(0, 400) + '...' : t;\n};\nconst gqlErr = (errors) => (Array.isArray(errors) ? errors : [errors]).map((x) => (x && x.message) || JSON.stringify(x)).join('; ').slice(0, 400);\n\nconst s = $('Settings').first().json;\nlet token = s.access_token;\nlet problem = '';\nif (s.use_client_credentials) {\n  const r = grab('Get Shopify token');\n  if (!r) problem = 'Shopify gave no answer to the access-token request.';\n  else if (r.error) {\n    const t = errText(r.error);\n    let hint = 'Check SHOPIFY_CLIENT_ID and SHOPIFY_CLIENT_SECRET in Settings (Dev Dashboard > your app > Settings).';\n    if (/shop_not_permitted/.test(t)) hint = 'The app and the store must belong to the same Shopify organization: create the app in the Dev Dashboard of the organization that owns this store.';\n    else if (/app_not_installed/.test(t)) hint = 'Install the app on this store first, from the app\\'s page in the Dev Dashboard.';\n    else if (/application_cannot_be_found/.test(t)) hint = 'Shopify doesn\\'t recognise that Client ID: copy it again from the Dev Dashboard (your app > Settings).';\n    problem = `Shopify refused the access-token request: ${t}. ${hint}`;\n  } else if (!r.access_token) problem = 'Shopify answered the access-token request without a token.';\n  else token = r.access_token;\n}\n// 50 payouts per query keeps it under Shopify's query cost limit (each money field counts).\nconst PAYOUTS_QUERY = `query Payouts($q: String!) {\n  shopifyPaymentsAccount {\n    payouts(first: 50, reverse: true, query: $q) {\n      nodes {\n        id legacyResourceId issuedAt status transactionType\n        net { amount currencyCode }\n        summary {\n          adjustmentsFee { amount } adjustmentsGross { amount }\n          advanceFees { amount } advanceGross { amount }\n          chargesFee { amount } chargesGross { amount }\n          refundsFee { amount } refundsFeeGross { amount }\n          reservedFundsFee { amount } reservedFundsGross { amount }\n          retriedPayoutsFee { amount } retriedPayoutsGross { amount }\n          usdcRebateCreditAmount { amount }\n        }\n      }\n    }\n  }\n}`;\nreturn [{ json: {\n  ok: !problem && Boolean(token), problem, token,\n  graphql_url: `https://${s.shop}/admin/api/${s.api_version}/graphql.json`,\n  payouts_body: { query: PAYOUTS_QUERY, variables: { q: `issued_at:>=${s.start_date}` } },\n} }];\n"
+      },
+      "id": "f2d989a4-5009-5153-b9e2-c9e791adb37e",
+      "name": "Auth",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        340,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d57326d9-569d-5bc7-ad83-1d598b2c8480",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "987952b6-9394-5656-a56a-d9e620344583",
+      "name": "Token OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        560,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.graphql_url }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Shopify-Access-Token",
+              "value": "={{ $json.token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.payouts_body) }}",
+        "options": {
+          "timeout": 30000
+        }
+      },
+      "id": "f5863733-5521-5372-b245-accc5004c654",
+      "name": "Get payouts (Shopify)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        780,
+        -40
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ---- helpers (the same in every workflow of this pack) ----\nconst grab = (name) => { try { return $(name).first().json; } catch (e) { return null; } };\nconst grabAll = (name) => { try { return $(name).all().map((i) => i.json); } catch (e) { return null; } };\n// Money as whole cents, so totals add up exactly. '' or junk -> NaN.\nconst cents = (v) => {\n  if (v === null || v === undefined || typeof v === 'boolean') return NaN;\n  const t = String(v).replace(/[,\\s]/g, '');\n  if (t === '') return NaN;\n  const n = Number(t);\n  return Number.isFinite(n) ? Math.round(n * 100) : NaN;\n};\nconst amt = (m) => cents(m && typeof m === 'object' ? m.amount : m);\nconst z = (c) => (Number.isFinite(c) ? c : 0);\nconst fmt = (c) => (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });\nconst MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\nconst localDate = (iso, tz) => {\n  const d = new Date(iso);\n  if (isNaN(d)) return '';\n  try {\n    return new Intl.DateTimeFormat('en-CA', { timeZone: tz || 'UTC', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);\n  } catch (e) {\n    return d.toISOString().slice(0, 10);\n  }\n};\nconst pretty = (ymd) => {\n  const m = String(ymd || '').match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);\n  return m ? `${MONTHS[+m[2] - 1]} ${+m[3]}, ${m[1]}` : String(ymd || '');\n};\nconst errText = (e) => {\n  if (!e) return '';\n  if (typeof e === 'string') return e;\n  const parts = [e.message, e.description].filter((x) => x && typeof x === 'string');\n  let t = parts.join(' ').trim() || JSON.stringify(e).slice(0, 300);\n  // Xero and QuickBooks put the useful part in \"Message\" / \"Detail\" inside the body\n  const found = [...t.matchAll(/\\\\?\"(?:Message|Detail)\\\\?\"\\s*:\\s*\\\\?\"([^\"\\\\]+)/g)].map((x) => x[1]);\n  const uniq = [...new Set(found)].filter((x) => !/validation exception occurred/i.test(x));\n  if (uniq.length) t = uniq.join('; ');\n  return t.length > 400 ? t.slice(0, 400) + '...' : t;\n};\nconst gqlErr = (errors) => (Array.isArray(errors) ? errors : [errors]).map((x) => (x && x.message) || JSON.stringify(x)).join('; ').slice(0, 400);\n\n// ---- journal from a payout's summary (the same in the full pack and the Lite version) ----\n// Debits are positive, credits negative. Shopify's payout example: net = sum of gross - sum of fees\n// (charges 44.52 - refunds 3.54 + adjustments 2.13 = 43.11; fees 1.32 - 0.23 + 0.12 = 1.21; net 41.90).\nconst LABELS = {\n  payout: 'Shopify clearing', fees: 'Fees', sales: 'Sales', shipping: 'Shipping', sales_tax: 'Sales tax',\n  tips: 'Tips', duties: 'Duties', refunds: 'Refunds', chargebacks: 'Chargebacks', reserves: 'Reserves',\n  adjustments: 'Adjustments', retried: 'Retried payouts', advances: 'Advances', usdc: 'USDC rebate credits',\n};\nconst ACCOUNT_OF = { retried: 'adjustments', advances: 'adjustments', usdc: 'adjustments' };\nconst signedNet = (p) => (p.type === 'WITHDRAWAL' && p.net_cents > 0 ? -p.net_cents : p.net_cents);\nfunction summaryJournal(p, accounts, grossLabel) {\n  const S = p.summary || {};\n  const g = (k) => z(amt(S[k]));\n  const gross = {\n    sales: g('chargesGross'), refunds: g('refundsFeeGross'), adjustments: g('adjustmentsGross'),\n    reserves: g('reservedFundsGross'), retried: g('retriedPayoutsGross'), advances: g('advanceGross'),\n  };\n  const fees = ['chargesFee', 'refundsFee', 'adjustmentsFee', 'reservedFundsFee', 'retriedPayoutsFee', 'advanceFees']\n    .reduce((a, k) => a + g(k), 0);\n  const net = signedNet(p);\n  const grossSum = Object.values(gross).reduce((a, b) => a + b, 0);\n  let diff = net - (grossSum - fees);\n  const usdc = g('usdcRebateCreditAmount');\n  if (diff !== 0 && usdc !== 0 && diff === usdc) { gross.usdc = usdc; diff = 0; }\n  const parts = [['payout', net], ['fees', fees]];\n  for (const [k, c] of Object.entries(gross)) parts.push([k, -c]);\n  const lines = parts.filter(([, c]) => c !== 0).map(([k, c]) => ({\n    key: k, account: accounts[ACCOUNT_OF[k] || k] || '', label: k === 'sales' ? grossLabel : LABELS[k], cents: c,\n  }));\n  return { lines, diff, check: grossSum - fees + (gross.usdc || 0) };\n}\nconst lineText = (l) => `${l.cents > 0 ? 'Dr' : 'Cr'} ${l.label}${l.account ? ` (${l.account})` : ''} ${fmt(Math.abs(l.cents))}`;\n\nconst s = $('Settings').first().json;\nconst resp = $input.first().json || {};\nlet problem = '';\nlet payouts = [];\nif (resp.error) problem = `Shopify didn't answer: ${errText(resp.error)}`;\nelse if (resp.errors) problem = `Shopify refused the request: ${gqlErr(resp.errors)}. The app needs the read_shopify_payments_payouts and read_shopify_payments_accounts scopes.`;\nelse if (!resp.data || !resp.data.shopifyPaymentsAccount) problem = 'This store has no Shopify Payments account, so it has no payouts.';\nelse payouts = (resp.data.shopifyPaymentsAccount.payouts && resp.data.shopifyPaymentsAccount.payouts.nodes) || [];\nif (problem) return [{ json: { ok: false, problem } }];\nconst out = [];\nconst list = payouts\n  .map((p) => ({ id: String(p.legacyResourceId ?? String(p.id || '').split('/').pop()), issued_at: p.issuedAt || '',\n    date: localDate(p.issuedAt, s.timezone), status: String(p.status || '').toUpperCase(), type: String(p.transactionType || 'DEPOSIT').toUpperCase(),\n    currency: (p.net && p.net.currencyCode) || '', net_cents: amt(p.net), summary: p.summary || {} }))\n  .filter((p) => p.status === 'PAID' && p.date >= s.start_date)\n  .sort((a, b) => (a.issued_at < b.issued_at ? -1 : 1));\nfor (const p of list) {\n  if (!Number.isFinite(p.net_cents)) { out.push({ ok: false, date: p.date, payout_id: p.id, problem: 'Shopify sent no net amount.' }); continue; }\n  const j = summaryJournal(p, s.accounts, 'Gross charges');\n  out.push({\n    ok: j.diff === 0, date: p.date, payout_id: p.id, currency: p.currency, net: signedNet(p) / 100,\n    balanced: j.diff === 0,\n    problem: j.diff === 0 ? '' : `The summary adds up to ${fmt(j.check)}, not the payout's ${fmt(signedNet(p))} (difference ${fmt(j.diff)}). Check it in Shopify before you enter it.`,\n    journal: j.lines.map(lineText).join('\\n'),\n    lines: j.lines.map((l) => ({ account: l.account, label: l.label, debit: l.cents > 0 ? l.cents / 100 : 0, credit: l.cents < 0 ? -l.cents / 100 : 0 })),\n  });\n}\nif (!out.length) out.push({ ok: true, problem: '', journal: `No paid payouts since ${s.start_date}.` });\nreturn out.map((x) => ({ json: x }));\n"
+      },
+      "id": "2e473a14-e7f9-51de-b327-d3521a541b72",
+      "name": "Journal lines",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1000,
+        -40
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ---- helpers (the same in every workflow of this pack) ----\nconst grab = (name) => { try { return $(name).first().json; } catch (e) { return null; } };\nconst grabAll = (name) => { try { return $(name).all().map((i) => i.json); } catch (e) { return null; } };\n// Money as whole cents, so totals add up exactly. '' or junk -> NaN.\nconst cents = (v) => {\n  if (v === null || v === undefined || typeof v === 'boolean') return NaN;\n  const t = String(v).replace(/[,\\s]/g, '');\n  if (t === '') return NaN;\n  const n = Number(t);\n  return Number.isFinite(n) ? Math.round(n * 100) : NaN;\n};\nconst amt = (m) => cents(m && typeof m === 'object' ? m.amount : m);\nconst z = (c) => (Number.isFinite(c) ? c : 0);\nconst fmt = (c) => (c / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });\nconst MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];\nconst localDate = (iso, tz) => {\n  const d = new Date(iso);\n  if (isNaN(d)) return '';\n  try {\n    return new Intl.DateTimeFormat('en-CA', { timeZone: tz || 'UTC', year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);\n  } catch (e) {\n    return d.toISOString().slice(0, 10);\n  }\n};\nconst pretty = (ymd) => {\n  const m = String(ymd || '').match(/^(\\d{4})-(\\d{2})-(\\d{2})$/);\n  return m ? `${MONTHS[+m[2] - 1]} ${+m[3]}, ${m[1]}` : String(ymd || '');\n};\nconst errText = (e) => {\n  if (!e) return '';\n  if (typeof e === 'string') return e;\n  const parts = [e.message, e.description].filter((x) => x && typeof x === 'string');\n  let t = parts.join(' ').trim() || JSON.stringify(e).slice(0, 300);\n  // Xero and QuickBooks put the useful part in \"Message\" / \"Detail\" inside the body\n  const found = [...t.matchAll(/\\\\?\"(?:Message|Detail)\\\\?\"\\s*:\\s*\\\\?\"([^\"\\\\]+)/g)].map((x) => x[1]);\n  const uniq = [...new Set(found)].filter((x) => !/validation exception occurred/i.test(x));\n  if (uniq.length) t = uniq.join('; ');\n  return t.length > 400 ? t.slice(0, 400) + '...' : t;\n};\nconst gqlErr = (errors) => (Array.isArray(errors) ? errors : [errors]).map((x) => (x && x.message) || JSON.stringify(x)).join('; ').slice(0, 400);\n\nconst s = $('Settings').first().json;\nconst a = grab('Auth');\nconst problem = !s.ok ? s.problems.join(' ') : (a && a.problem) || 'No Shopify access token.';\nreturn [{ json: { ok: false, problem } }];\n"
+      },
+      "id": "13d1761a-e016-5224-9699-5035ac2a337a",
+      "name": "Problem",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        780,
+        260
+      ]
+    }
+  ],
+  "connections": {
+    "Run now": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Settings OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings OK?": {
+      "main": [
+        [
+          {
+            "node": "Use client credentials?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Problem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Use client credentials?": {
+      "main": [
+        [
+          {
+            "node": "Get Shopify token",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Auth",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Shopify token": {
+      "main": [
+        [
+          {
+            "node": "Auth",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Auth": {
+      "main": [
+        [
+          {
+            "node": "Token OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Token OK?": {
+      "main": [
+        [
+          {
+            "node": "Get payouts (Shopify)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Problem",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get payouts (Shopify)": {
+      "main": [
+        [
+          {
+            "node": "Journal lines",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "meta": {
+    "templateCredsSetupCompleted": false,
+    "pack": "shopify-payout-journal",
+    "packVersion": "1.0.0"
+  },
+  "tags": []
+}

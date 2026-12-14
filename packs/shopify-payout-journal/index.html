@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shopify payouts to Xero and QuickBooks journal entries in n8n - clearing account, fees, refunds and sales tax</title><meta name="description" content="Every Shopify payout as a balanced journal in Xero or QuickBooks, checked against the deposit before it posts.">
+<link rel="canonical" href="https://jacaruso2.github.io/package-releases/packs/shopify-payout-journal/"><meta property="og:title" content="Shopify payouts to Xero and QuickBooks journal entries in n8n - clearing account, fees, refunds and sales tax">
+<meta property="og:description" content="Every Shopify payout as a balanced journal in Xero or QuickBooks, checked against the deposit before it posts."><script type="application/ld+json">{"@context": "https://schema.org", "@type": "Product", "name": "Shopify Payout Journals for Xero & QuickBooks", "description": "Every Shopify payout as a balanced journal in Xero or QuickBooks, checked against the deposit before it posts.", "image": "https://jacaruso2.github.io/package-releases/assets/shopify-payout-journal/cover.png", "offers": {"@type": "Offer", "price": "9.00", "priceCurrency": "USD", "availability": "https://schema.org/InStock", "url": "https://jacaruso2.github.io/package-releases/packs/shopify-payout-journal/"}}</script><script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Does it work with Xero and QuickBooks Online?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. Xero gets a manual journal (a draft by default, so you can review it), QuickBooks Online gets a journal entry. You connect your own account in n8n. You can also post to neither and get each journal's lines in a Slack or email digest."}}, {"@type": "Question", "name": "How does it know what's in a payout?", "acceptedAnswer": {"@type": "Answer", "text": "It reads the payout from Shopify's Admin API: the gross and fees of charges, refunds, adjustments and reserves. With the tax split on, it also reads the payout's transactions and their orders to split each charge into sales, shipping, sales tax, tips and duties."}}, {"@type": "Question", "name": "What if the numbers don't match the deposit?", "acceptedAnswer": {"@type": "Answer", "text": "Then nothing is posted. Every journal must add up to the payout amount, and payouts in another currency are held too. The digest shows the difference so you can check it in Shopify."}}, {"@type": "Question", "name": "Will it post the same payout twice?", "acceptedAnswer": {"@type": "Answer", "text": "No. A table in n8n records each payout it journaled, and you choose a start date so payouts you already booked are skipped. Failed posts are retried a few times, then wait for you."}}, {"@type": "Question", "name": "What do I need on the Shopify side?", "acceptedAnswer": {"@type": "Answer", "text": "Shopify Payments, and a free app made in Shopify's Dev Dashboard with read access to payouts (and orders for the tax split). The setup guide walks through it. A legacy custom app token works too."}}, {"@type": "Question", "name": "Is there a free version?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. The Lite workflow turns your last 14 days of payouts into balanced journal lines you can type into any ledger, with the same check against the deposit. It's a free download on this pack's page."}}]}</script><meta property="og:image" content="https://jacaruso2.github.io/package-releases/assets/shopify-payout-journal/cover.png">
+<style>:root { --ink:#17181c; --muted:#5d5a55; --line:#e6e1d8; --bg:#fbf9f5; --accent:#d9642a; --accent-ink:#fff; }
+* { box-sizing: border-box; }
+body { margin:0; font: 17px/1.6 "Inter","Helvetica Neue",Arial,sans-serif; color:var(--ink); background:var(--bg); }
+a { color: var(--accent); }
+.wrap { max-width: 860px; margin: 0 auto; padding: 32px 22px 80px; }
+header.site { display:flex; justify-content:space-between; align-items:center; font-size:15px; color:var(--muted); margin-bottom:36px; }
+header.site a { color: inherit; text-decoration: none; font-weight: 600; }
+h1 { font-size: clamp(32px, 5vw, 48px); line-height:1.08; letter-spacing:-0.02em; margin: 0 0 14px; }
+.tagline { font-size: 21px; color: var(--muted); margin: 0 0 26px; }
+.cover { width:100%; border-radius: 14px; border:1px solid var(--line); display:block; margin: 8px 0 26px; }
+.buy { display:flex; flex-wrap:wrap; gap:12px; align-items:center; margin: 0 0 10px; }
+.btn { display:inline-block; padding: 13px 22px; border-radius: 10px; font-weight: 700; text-decoration:none; border:2px solid var(--accent); }
+.btn.primary { background: var(--accent); color: var(--accent-ink); }
+.btn.secondary { color: var(--accent); background: transparent; }
+.price { font-weight: 800; font-size: 22px; margin-right: 6px; }
+.fine { font-size: 14px; color: var(--muted); margin: 4px 0 30px; }
+section { border-top: 1px solid var(--line); padding-top: 22px; margin-top: 30px; }
+h2 { font-size: 24px; margin: 0 0 12px; letter-spacing: -0.01em; }
+ul.hl { padding-left: 20px; }
+ul.hl li { margin: 6px 0; }
+.free { background:#fff; border:1px solid var(--line); border-radius: 12px; padding: 16px 18px; }
+details { border-bottom: 1px solid var(--line); padding: 12px 0; }
+summary { font-weight: 650; cursor: pointer; }
+.cards { display:grid; grid-template-columns: repeat(auto-fill, minmax(240px,1fr)); gap: 18px; }
+.card { background:#fff; border:1px solid var(--line); border-radius: 12px; overflow:hidden; text-decoration:none; color:inherit; }
+.card img { width:100%; display:block; }
+.card div { padding: 12px 14px 16px; }
+.card strong { display:block; margin-bottom: 4px; }
+footer { margin-top: 60px; font-size: 14px; color: var(--muted); }
+</style></head>
+<body><div class="wrap"><header class="site"><a href="https://jacaruso2.github.io/package-releases/">Ingentica Workflows</a><span>Workflows and templates for specific jobs</span></header>
+<h1>Shopify Payout Journals for Xero &amp; QuickBooks</h1>
+<p class="tagline">Every Shopify payout as a balanced journal in Xero or QuickBooks, checked against the deposit before it posts.</p>
+<div class="buy"><span class="price">$9</span><a class="btn primary" href="https://buy.polar.sh/polar_cl_wFqBVyb0xNslBz1pTt6tPivJqAosf5ufqRGBH14ACfk">Buy now</a><a class="btn secondary" href="https://jacaruso.gumroad.com/l/fusmvq">Buy on Gumroad</a></div>
+<p class="fine">One-time purchase. Instant download. Refunds within 14 days. Passed 41 automated test cases in a real n8n instance.</p>
+<img class="cover" src="https://jacaruso2.github.io/package-releases/assets/shopify-payout-journal/cover.png" alt="Shopify Payout Journals for Xero &amp; QuickBooks cover">
+<section><h2>What it does</h2><ul class="hl"><li>One balanced journal per payout: clearing, fees, refunds, sales and adjustments</li><li>Optional split of sales tax, shipping and tips from each order</li><li>Checked against the deposit; anything that doesn&#x27;t add up is held, never posted</li><li>Xero drafts or QuickBooks journal entries, each payout only once</li><li>Daily digest in Slack or email, with alerts when a journaled payout later fails at the bank</li></ul></section>
+<section><p>Shopify sends one deposit, but your books need sales, refunds, fees, tax and adjustments. Every payout ends up either as one lump "Shopify income" line or as twenty minutes of copying numbers from the payout page, and the apps that fix it (A2X, Link My Books, Synder) start at $21 to $65 a month and climb with your order count.</p>
+<p><strong>Shopify Payout Journals for Xero &amp; QuickBooks</strong> is a set of n8n workflows that turns each paid Shopify Payments payout into a balanced clearing-account journal in Xero or QuickBooks Online, every morning, and checks it against the deposit before it posts.</p>
+<h3>What's included</h3>
+<ul>
+<li><strong>Daily payout to journal</strong>: reads your new paid payouts from Shopify and builds one journal each. Dr Shopify clearing (the deposit), Dr fees, Dr refunds, Cr sales, plus adjustments, chargebacks and reserves. Match the bank deposit to the clearing account and you're reconciled.</li>
+<li><strong>Optional sales tax split</strong>: splits each charge into sales, shipping, sales tax, tips and duties from its order, and reverses tax on refunds.</li>
+<li><strong>Checked before it posts</strong>: every journal must add up to the payout. Anything that doesn't, or is in another currency, is held for review and never posted.</li>
+<li><strong>Xero or QuickBooks</strong>: Xero manual journals (as drafts by default) or QuickBooks Online journal entries. Or post nothing and get the journal lines in a digest to enter yourself.</li>
+<li><strong>Each payout once</strong>: a table records what was journaled. Failed posts retry; a payout that fails at the bank after it was journaled triggers an alert to reverse it.</li>
+<li><strong>Daily digest</strong> in Slack or email with every journal line, what needs review and why.</li>
+<li><strong>Account finder</strong>: lists your Xero account codes or QuickBooks account IDs and suggests the mapping.</li>
+<li><strong>Setup workflow, error alert and a 10-minute guide</strong>, plus a test report covering 41 automated cases run in a real n8n instance.</li>
+</ul>
+<h3>How it works</h3>
+<p>Shopify's payout summary gives the gross and fees of each charge, refund and adjustment. The pack turns those into debits and credits, checks that they come to the deposit, and posts the journal through the Xero or QuickBooks API with your own n8n connection. With the tax split on, it reads the payout's transactions and their orders to split each charge.</p>
+<p>Shopify Payments payouts only: no PayPal or other gateways, inventory or cost of goods. Bookkeeping automation, <strong>not tax or accounting advice</strong>: check your sales tax against Shopify's reports before you file.</p>
+<p>One-time purchase. Refunds within 14 days if it doesn't work for you; email lucas@synthmaker.ai.</p></section>
+<section><h2>Requirements</h2><ul class="hl"><li>n8n 2.x with Data Tables (tested on n8n 2.50.8)</li><li>Shopify Payments, and a Shopify Dev Dashboard app (or a legacy custom app) with read access to payouts</li><li>Xero or QuickBooks Online connected in n8n (or neither, to get the journals in a digest only)</li></ul></section>
+<section><h2>Free version</h2><div class="free"><strong>Shopify Payout Journal (Lite)</strong> is a free, smaller version you can import today. <a href="https://jacaruso2.github.io/package-releases/downloads/shopify-payout-journal/shopify-payout-journal-lite.json" download>Download the JSON</a>.</div></section>
+<section><h2>Questions</h2><details><summary>Does it work with Xero and QuickBooks Online?</summary><p>Yes. Xero gets a manual journal (a draft by default, so you can review it), QuickBooks Online gets a journal entry. You connect your own account in n8n. You can also post to neither and get each journal&#x27;s lines in a Slack or email digest.</p></details><details><summary>How does it know what&#x27;s in a payout?</summary><p>It reads the payout from Shopify&#x27;s Admin API: the gross and fees of charges, refunds, adjustments and reserves. With the tax split on, it also reads the payout&#x27;s transactions and their orders to split each charge into sales, shipping, sales tax, tips and duties.</p></details><details><summary>What if the numbers don&#x27;t match the deposit?</summary><p>Then nothing is posted. Every journal must add up to the payout amount, and payouts in another currency are held too. The digest shows the difference so you can check it in Shopify.</p></details><details><summary>Will it post the same payout twice?</summary><p>No. A table in n8n records each payout it journaled, and you choose a start date so payouts you already booked are skipped. Failed posts are retried a few times, then wait for you.</p></details><details><summary>What do I need on the Shopify side?</summary><p>Shopify Payments, and a free app made in Shopify&#x27;s Dev Dashboard with read access to payouts (and orders for the tax split). The setup guide walks through it. A legacy custom app token works too.</p></details><details><summary>Is there a free version?</summary><p>Yes. The Lite workflow turns your last 14 days of payouts into balanced journal lines you can type into any ledger, with the same check against the deposit. It&#x27;s a free download on this pack&#x27;s page.</p></details></section>
+<footer>Ingentica Workflows · lucas@synthmaker.ai</footer></div></body></html>
